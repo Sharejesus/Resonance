@@ -3,10 +3,10 @@
 #   Linux (Debian/Ubuntu, x86-64): downloads the prebuilt .deb from releases/ and installs it.
 #   macOS / Windows (Git Bash):     clones the repo, builds the app locally, and installs it.
 #
-#   curl -fsSL https://raw.githubusercontent.com/Sharejesus/music/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Sharejesus/Resonance/main/install.sh | bash
 set -euo pipefail
 
-REPO="Sharejesus/music"
+REPO="Sharejesus/Resonance"
 BRANCH="main"
 RAW="https://raw.githubusercontent.com/$REPO/$BRANCH"
 SRC_DIR="${RESONANCE_SRC:-$HOME/.resonance-src}"
