@@ -83,8 +83,12 @@ install_windows() {
     local iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
     command -v iscc >/dev/null 2>&1 || [ -f "$iscc" ] || \
         die "Inno Setup 6 is required: https://jrsoftware.org/isdl.php (or: winget install JRSoftware.InnoSetup)"
-    flutter doctor 2>/dev/null | grep -q '\[✓\] Visual Studio' || \
+    # flutter doctor marks a missing/broken item with [X], [!] or a cross; anything else is OK.
+    local vs
+    vs="$(flutter doctor 2>/dev/null | grep -E '^\[.+\] Visual Studio' | head -1 || true)"
+    if [ -z "$vs" ] || printf '%s' "$vs" | grep -qE '^\[(X|!|✗)\]'; then
         die "Visual Studio with the 'Desktop development with C++' workload is required (run 'flutter doctor')."
+    fi
     fetch_source
     say "Building Resonance (this takes several minutes)"
     (cd "$SRC_DIR/frontend" && flutter pub get)

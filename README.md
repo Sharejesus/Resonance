@@ -9,10 +9,16 @@ and keeps everything in a hidden `~/.resonance/` folder.
 
 ## Install
 
-Copy this into a terminal (on Windows, use **Git Bash**):
+**macOS, Linux, or Git Bash on Windows** — copy this into a terminal:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Sharejesus/Resonance/main/install.sh | bash
+```
+
+**Windows PowerShell** — copy this into PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/Sharejesus/Resonance/main/install.ps1 | iex
 ```
 
 What it does on each system:
@@ -21,10 +27,11 @@ What it does on each system:
 |---|---|---|
 | Linux (Debian/Ubuntu, x86_64) | Downloads the newest `.deb` from `releases/` and installs it with `apt` (asks for your sudo password) | `curl`, `sudo` |
 | macOS | Clones this repo to `~/.resonance-src`, builds the app locally, and copies `Resonance.app` to `/Applications` | Xcode + command line tools, CocoaPods, Flutter 3.50+, Python 3.11+, git |
-| Windows | Clones this repo, builds the installer locally, and installs it for the current user | Git for Windows (Git Bash), Flutter 3.50+ with the Visual Studio "Desktop development with C++" workload, Python 3.11+, Inno Setup 6 |
+| Windows (PowerShell or Git Bash) | Clones this repo, builds the installer locally, and installs it for the current user | Git for Windows (includes Git Bash, which the build uses), Flutter 3.50+ with the Visual Studio "Desktop development with C++" workload, Python 3.11+, Inno Setup 6 |
 
 Run the same command again to update. Set `RESONANCE_SRC` to clone somewhere other
-than `~/.resonance-src`. The script itself is [`install.sh`](install.sh).
+than `~/.resonance-src`. The scripts are [`install.sh`](install.sh) and [`install.ps1`](install.ps1)
+(in PowerShell on macOS/Linux, `install.ps1` just runs `install.sh`).
 
 ## Run it
 
