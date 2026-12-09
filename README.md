@@ -12,7 +12,7 @@ and keeps everything in a hidden `~/.resonance/` folder.
 Copy this into a terminal (on Windows, use **Git Bash**):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Sharejesus/music/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Sharejesus/Resonance/main/install.sh | bash
 ```
 
 What it does on each system:
