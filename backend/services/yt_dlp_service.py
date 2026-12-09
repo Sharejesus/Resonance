@@ -86,6 +86,8 @@ def _base_command() -> list[str]:
     override = os.environ.get("RESONANCE_YTDLP")
     if override:
         return shlex.split(override)
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "--run-yt-dlp"]  # packaged build: see run_server.py
     # Running the installed module keeps yt-dlp's version pinned to requirements.txt.
     return [sys.executable, "-m", "yt_dlp"]
 

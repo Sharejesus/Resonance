@@ -9,3 +9,7 @@ __pycache__/
 .resonance/
 
 .DS_Store
+
+# Packaging output
+/build/
+/dist/

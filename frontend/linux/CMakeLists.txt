@@ -72,6 +72,10 @@ set_target_properties(${BINARY_NAME}
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
+# media_kit statically links mimalloc by downloading its source at configure time. That
+# download is a build-time network dependency (and fails behind restrictive proxies);
+# mimalloc is only an allocator optimisation, so use the system allocator instead.
+set(MIMALLOC_USE_STATIC_LIBS OFF CACHE BOOL "" FORCE)
 include(flutter/generated_plugins.cmake)
 
 
