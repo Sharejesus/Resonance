@@ -161,3 +161,13 @@ uvicorn main:app --reload --port 8090
 # Frontend
 flutter pub get
 flutter run -d <device>   
+```
+
+## Implementation Notes
+
+- The catbox.moe upload (feature 4) is implemented as a **private local play cache**
+  (`backend/services/cache_service.py`, `routes/cache.py`). Catbox links are public, so
+  uploading played tracks would conflict with the Hard Rules above. Do not re-add public uploads.
+- UI source labels are generic (Catalog / Video / Cloud / Feed) per the no-trademarks rule.
+- Flutter 3.50 ships Material as the `material_ui` package: import `package:material_ui/material_ui.dart`.
+- See `README.md` for run/test commands and environment variables.
