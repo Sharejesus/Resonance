@@ -1,4 +1,4 @@
-# Resonance
+<h1 align="center"><img src="branding/logo-wordmark.png" alt="Resonance" width="600"></h1>
 
 A personal, single-user music & podcast player: a Flutter app (`frontend/`) backed by a
 local FastAPI service (`backend/`) that searches sources, resolves audio with yt-dlp,
