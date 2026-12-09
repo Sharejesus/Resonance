@@ -10,7 +10,7 @@ New-Item -ItemType Directory -Force -Path $Work, "$Root\dist" | Out-Null
 Push-Location "$Root\frontend"; flutter build windows --release; if ($LASTEXITCODE) { exit 1 }; Pop-Location
 # Use Git Bash explicitly: a bare `bash` can resolve to WSL on Windows machines.
 $Bash = "$env:ProgramFiles\Git\bin\bash.exe"
-$env:PYTHON = "python"
+if (-not $env:PYTHON) { $env:PYTHON = "python" }
 & $Bash "$Root/packaging/build_backend.sh" ($Work -replace '\\', '/'); if ($LASTEXITCODE) { exit 1 }
 
 Copy-Item -Recurse "$Root\frontend\build\windows\x64\runner\Release" "$Work\app"
