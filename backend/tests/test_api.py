@@ -165,3 +165,37 @@ def test_parent_watch_detects_exited_process() -> None:
     child = subprocess.Popen([sys.executable, "-c", "pass"])
     child.wait()
     assert not process_alive(child.pid)
+
+
+def test_token_protects_api_but_not_web_app_files(client, monkeypatch) -> None:
+    import main
+
+    monkeypatch.setattr(main, "API_TOKEN", "s3cret")
+    # The PWA's static files must load before the app can ask for the token.
+    assert client.get("/index.html").status_code != 401
+    assert client.get("/browse/search?q=x").status_code == 401
+    assert client.get("/library/home").status_code == 401
+
+
+def test_web_dir_is_found_from_env(tmp_path, monkeypatch) -> None:
+    import main
+
+    assert main.web_dir() is None or (main.web_dir() / "index.html").is_file()
+    monkeypatch.setenv("RESONANCE_WEB_DIR", str(tmp_path))
+    assert main.web_dir() is None  # no index.html yet
+    (tmp_path / "index.html").write_text("<html></html>")
+    assert main.web_dir() == tmp_path
+
+
+def test_export_leaves_out_catbox_secrets(client) -> None:
+    import io
+    import zipfile
+
+    from services import catbox_service
+
+    catbox_service.load_key()
+    client.put("/settings", json={"catbox_enabled": True, "catbox_userhash": "secret-hash"})
+    archive = zipfile.ZipFile(io.BytesIO(client.get("/settings/export").content))
+    assert not any("key" in name for name in archive.namelist())
+    settings = archive.read("settings.json").decode()
+    assert "secret-hash" not in settings and '"catbox_enabled": true' in settings

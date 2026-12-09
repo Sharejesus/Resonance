@@ -17,6 +17,7 @@ from database import get_session
 from models.db import CacheEntry, PlayEvent, ResolvedSource, Track, utcnow
 from models.schemas import PlaybackInfo, PlayEventIn, TrackOut
 from services.cache_service import schedule_cache
+from services.catbox_service import restore_track, schedule_backup
 from services.playback_service import ResolutionFailed, invalidate, resolve
 from services.storage_service import cached_path, downloaded_path, touch, track_out, tracks_out
 
@@ -56,6 +57,17 @@ def _local_file(session: Session, track_id: str) -> Path | None:
     return path
 
 
+async def _local_or_restored(session: Session, track_id: str) -> Path | None:
+    """A local copy, restoring it from the encrypted catbox backup if the cache lost it."""
+    local = _local_file(session, track_id)
+    if local is None:
+        # End this session's read snapshot so it can see the cache row the restore commits.
+        session.commit()
+        if await restore_track(track_id) is not None:
+            local = _local_file(session, track_id)
+    return local
+
+
 @router.get("/track/{track_id}", response_model=TrackOut)
 def get_track(track_id: str, session: Session = Depends(get_session)) -> TrackOut:
     return track_out(session, _get_track(session, track_id))
@@ -65,7 +77,7 @@ def get_track(track_id: str, session: Session = Depends(get_session)) -> TrackOu
 async def prepare(track_id: str, session: Session = Depends(get_session)) -> PlaybackInfo:
     """Resolve ahead of playback (used for the current track and to preload the next one)."""
     track = _get_track(session, track_id)
-    local = _local_file(session, track_id)
+    local = await _local_or_restored(session, track_id)
     platform = ""
     if local is None:
         try:
@@ -112,9 +124,10 @@ async def _proxy(request: Request, url: str, headers: dict[str, str]) -> Respons
 @router.get("/{track_id}/stream")
 async def stream(track_id: str, request: Request, session: Session = Depends(get_session)) -> Response:
     track = _get_track(session, track_id)
-    local = _local_file(session, track_id)
+    local = await _local_or_restored(session, track_id)
     if local is not None:
         session.commit()
+        schedule_backup(track_id)
         return FileResponse(local, media_type=AUDIO_TYPES.get(local.suffix.lower(), "application/octet-stream"))
 
     rejected: set[str] = set()

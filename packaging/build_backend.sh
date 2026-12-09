@@ -9,7 +9,7 @@ mkdir -p "$WORK"
 "$PY" -m venv "$WORK/venv"
 if [ -x "$WORK/venv/Scripts/python.exe" ]; then VPY="$WORK/venv/Scripts/python.exe"; else VPY="$WORK/venv/bin/python"; fi
 "$VPY" -m pip install -q --upgrade pip
-"$VPY" -m pip install -q fastapi "uvicorn[standard]" sqlalchemy httpx pydantic yt-dlp pyinstaller
+"$VPY" -m pip install -q fastapi "uvicorn[standard]" sqlalchemy httpx cryptography pydantic yt-dlp pyinstaller
 # `${EXTRA[@]+...}` below: macOS bash 3.2 treats an empty array as unset under `set -u`.
 EXTRA=()
 # Windows: no console window for the background server (yt-dlp children get
@@ -19,3 +19,8 @@ cd "$ROOT/backend"
 "$VPY" -m PyInstaller --noconfirm --onedir --name resonance-backend ${EXTRA[@]+"${EXTRA[@]}"} \
     --distpath "$WORK/backend-dist" --workpath "$WORK/backend-build" --specpath "$WORK" \
     --collect-submodules uvicorn --collect-submodules yt_dlp run_server.py
+# The installable web app (PWA): the backend serves it at http://127.0.0.1:8090/.
+(cd "$ROOT/frontend" && flutter build web --release)
+rm -rf "$WORK/backend-dist/resonance-backend/web"
+cp -R "$ROOT/frontend/build/web" "$WORK/backend-dist/resonance-backend/web"
+find "$WORK/backend-dist/resonance-backend/web" -name "*.map" -delete

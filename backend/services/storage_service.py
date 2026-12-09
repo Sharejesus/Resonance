@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from config import get_paths
-from models.db import CacheEntry, Download, Podcast, Track, TrackCode, utcnow
+from models.db import CacheEntry, CatboxUpload, Download, Podcast, Track, TrackCode, utcnow
 from models.schemas import PodcastOut, SourceEntry, TrackOut
 
 log = logging.getLogger("resonance.storage")
@@ -173,6 +173,7 @@ def source_entries(session: Session) -> list[SourceEntry]:
                 artist_or_host=track.artist or track.podcast_name,
                 type="podcast" if track.kind == "episode" else "music",
                 cache_path=str(cache) if cache else None,
+                catbox_urls=list(backup.urls) if (backup := session.get(CatboxUpload, track.id)) else [],
                 local_path=str(local) if local else None,
                 source_platform=track.platform,
                 added_at=row.added_at,
@@ -190,6 +191,9 @@ def write_sources_file(session: Session) -> None:
             "artist_or_host": e.artist_or_host,
             "type": e.type,
             "cache_path": e.cache_path,
+            # Encrypted blobs; unreadable without .resonance/catbox.key.
+            "catbox_url": e.catbox_urls[0] if len(e.catbox_urls) == 1 else None,
+            "catbox_urls": e.catbox_urls,
             "local_path": e.local_path,
             "source_platform": e.source_platform,
             "added_at": e.added_at.isoformat(),

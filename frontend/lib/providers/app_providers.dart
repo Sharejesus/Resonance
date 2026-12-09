@@ -12,7 +12,13 @@ final prefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedEr
 final audioHandlerProvider =
     Provider<ResonanceAudioHandler>((ref) => throw UnimplementedError('audioHandlerProvider not overridden'));
 
+/// Build-time override, e.g. `flutter run -d chrome --dart-define=RESONANCE_API=http://127.0.0.1:8090`.
+const _apiOverride = String.fromEnvironment('RESONANCE_API');
+
 String defaultBackendUrl() {
+  if (_apiOverride.isNotEmpty) return _apiOverride;
+  // The installed web app (PWA) is served by the backend itself, so the API is same-origin.
+  if (kIsWeb && Uri.base.hasScheme && Uri.base.scheme.startsWith('http')) return Uri.base.origin;
   // The Android emulator reaches the host machine's localhost through 10.0.2.2.
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) return 'http://10.0.2.2:8090';
   return 'http://127.0.0.1:8090';

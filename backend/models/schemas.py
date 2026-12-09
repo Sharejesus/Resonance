@@ -156,6 +156,7 @@ class SourceEntry(BaseModel):
     artist_or_host: str
     type: str
     cache_path: str | None
+    catbox_urls: list[str] = Field(default_factory=list)
     local_path: str | None
     source_platform: str
     added_at: datetime
@@ -174,6 +175,8 @@ class SettingsIn(BaseModel):
     audio_quality: Literal["mp3_320", "best"] | None = None
     cache_enabled: bool | None = None
     cache_limit_mb: int | None = Field(default=None, ge=0, le=1_000_000)
+    catbox_enabled: bool | None = None
+    catbox_userhash: str | None = Field(default=None, max_length=64)
     check_new_episodes_on_open: bool | None = None
     cookies_file: str | None = None
     cookies_from_browser: str | None = None

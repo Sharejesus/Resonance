@@ -1,4 +1,4 @@
-"""Source resolution chain (Spotify -> YouTube -> SoundCloud) and resolved-URL caching."""
+"""Source resolution chain (catalog metadata -> YouTube -> SoundCloud) and resolved-URL caching."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from models.db import ResolvedSource, Track, utcnow
 from services import yt_dlp_service as ytdlp
-from services.browse_service import _norm, soundcloud_track, youtube_track
+from services.browse_service import CATALOG_PLATFORMS, _norm, soundcloud_track, youtube_track
 
 log = logging.getLogger("resonance.playback")
 
@@ -80,9 +80,9 @@ def candidates(track: Track) -> list[Step]:
 
     if track.platform == "rss" and track.source_url:
         return [("rss", fixed(track.source_url)), ("youtube", search("youtube"))]
-    if track.platform == "spotify":
-        # Spotify audio is DRM-protected; it only contributes metadata, so the chain starts
-        # at the first source that serves public audio.
+    if track.platform in CATALOG_PLATFORMS:
+        # Catalogs (Spotify, Deezer, iTunes) are for discovery only: they contribute
+        # metadata, never audio, so the chain starts at the first source with public audio.
         return [("youtube", search("youtube")), ("soundcloud", search("soundcloud"))]
     if track.platform == "youtube":
         steps: list[Step] = [("youtube", fixed(track.source_url))]

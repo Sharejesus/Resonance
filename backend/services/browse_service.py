@@ -348,14 +348,92 @@ async def spotify_lookup(url: str) -> dict[str, Any] | None:
 
 
 # ---------------------------------------------------------------------------
+# Credential-free catalog (discovery only)
+#
+# Without Spotify API credentials, catalog search uses public music directories that
+# need no account. They contribute metadata only; their 30-second preview clips are
+# ignored and audio always comes from the playback chain (YouTube -> SoundCloud).
+# ---------------------------------------------------------------------------
+
+CATALOG_PLATFORMS = ("spotify", "deezer", "itunes")
+
+
+def _deezer_track(item: dict[str, Any]) -> dict[str, Any]:
+    album = item.get("album") or {}
+    return {
+        "id": f"dz:{item['id']}",
+        "kind": "song",
+        "title": item.get("title") or "",
+        "artist": (item.get("artist") or {}).get("name", ""),
+        "album": album.get("title", ""),
+        "duration": float(item.get("duration") or 0),
+        "artwork_url": album.get("cover_xl") or album.get("cover_big") or album.get("cover_medium") or "",
+        "platform": "deezer",
+        "source_url": str(item.get("link") or ""),
+        # Deezer's rank is a play-count-like score, on the same scale as video view counts.
+        "popularity": float(item.get("rank") or 0),
+    }
+
+
+async def deezer_search(query: str, limit: int = 10) -> list[dict[str, Any]]:
+    body = await get_json("https://api.deezer.com/search", {"q": query, "limit": limit})
+    if isinstance(body, dict) and body.get("error"):
+        # Deezer reports quota and query errors with HTTP 200 and an "error" object.
+        raise httpx.HTTPError(f"deezer: {body['error']}")
+    items = (body or {}).get("data") or []
+    return [_deezer_track(i) for i in items if i.get("id") and i.get("type", "track") == "track"]
+
+
+def _itunes_track(item: dict[str, Any], rank: int) -> dict[str, Any]:
+    artwork = str(item.get("artworkUrl100") or "")
+    return {
+        "id": f"it:{item['trackId']}",
+        "kind": "song",
+        "title": item.get("trackName") or "",
+        "artist": item.get("artistName") or "",
+        "album": item.get("collectionName") or "",
+        "duration": float(item.get("trackTimeMillis") or 0) / 1000,
+        "artwork_url": artwork.replace("100x100bb", "600x600bb"),
+        "platform": "itunes",
+        "source_url": str(item.get("trackViewUrl") or ""),
+        "genre": item.get("primaryGenreName") or "",
+        "popularity": max(0.0, 100.0 - rank),
+    }
+
+
+async def itunes_song_search(query: str, limit: int = 10) -> list[dict[str, Any]]:
+    body = await get_json(
+        "https://itunes.apple.com/search", {"term": query, "media": "music", "entity": "song", "limit": limit}
+    )
+    items = [i for i in (body or {}).get("results") or [] if i.get("trackId") and i.get("kind") == "song"]
+    return [_itunes_track(i, n) for n, i in enumerate(items)]
+
+
+async def catalog_search(query: str, limit: int = 10) -> list[dict[str, Any]]:
+    """Song discovery from a music catalog: Spotify with credentials, else Deezer, else iTunes."""
+    providers: list[tuple[str, Callable[[str, int], Awaitable[list[dict[str, Any]]]]]] = []
+    if spotify_credentials():
+        providers.append(("spotify", spotify_search))
+    providers += [("deezer", deezer_search), ("itunes", itunes_song_search)]
+    last: Exception | None = None
+    for name, provider in providers:
+        try:
+            return await provider(query, limit)
+        except (httpx.HTTPError, ValueError, KeyError) as exc:
+            log.warning("catalog search via %s failed (%s); trying the next catalog", name, exc)
+            last = exc
+    raise last or RuntimeError("no catalog available")
+
+
+# ---------------------------------------------------------------------------
 # Song / artist / album search
 # ---------------------------------------------------------------------------
 
 
 async def _source_songs(query: str, source: str, limit: int) -> list[dict[str, Any]]:
     async def run() -> list[dict[str, Any]]:
-        if source == "spotify":
-            return await spotify_search(query, limit)
+        if source == "catalog":
+            return await catalog_search(query, limit)
         entries = await ytdlp.search(query, source, limit)
         convert = soundcloud_track if source == "soundcloud" else youtube_track
         return [t for i, e in enumerate(entries) if (t := convert(e, i))]
@@ -366,10 +444,10 @@ async def _source_songs(query: str, source: str, limit: int) -> list[dict[str, A
 async def search_song_dicts(
     query: str, sources: list[str] | None = None, limit: int = 15
 ) -> tuple[list[dict[str, Any]], list[str]]:
-    sources = sources or ["spotify", "youtube", "soundcloud"]
+    sources = sources or ["catalog", "youtube", "soundcloud"]
     jobs: dict[str, Awaitable[list[dict[str, Any]]]] = {}
-    if "spotify" in sources and spotify_credentials():
-        jobs["spotify"] = _source_songs(query, "spotify", limit)
+    if "catalog" in sources or "spotify" in sources:
+        jobs["catalog"] = _source_songs(query, "catalog", limit)
     if "youtube" in sources:
         jobs["ytmusic"] = _source_songs(query, "ytmusic", limit)
         jobs["youtube"] = _source_songs(query, "youtube", limit)

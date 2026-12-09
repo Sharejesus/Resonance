@@ -25,7 +25,7 @@ class BrowseScreen extends ConsumerStatefulWidget {
 class _BrowseScreenState extends ConsumerState<BrowseScreen> with SingleTickerProviderStateMixin {
   static const _tabs = ['Songs', 'Podcasts', 'Artists', 'Albums', 'Trending'];
   late final TabController _tabController = TabController(length: _tabs.length, vsync: this);
-  final Set<String> _sources = {'spotify', 'youtube', 'soundcloud'};
+  final Set<String> _sources = {'catalog', 'youtube', 'soundcloud'};
   QualityFilter _quality = QualityFilter.any;
 
   @override
@@ -43,7 +43,8 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> with SingleTickerPr
   }
 
   bool _keep(Track t) {
-    if (t.platform.isNotEmpty && !_sources.contains(t.platform) && t.platform != 'rss') return false;
+    final group = switch (t.platform) { 'spotify' || 'deezer' || 'itunes' => 'catalog', final p => p };
+    if (group.isNotEmpty && !_sources.contains(group) && group != 'rss') return false;
     return switch (_quality) {
       QualityFilter.any => true,
       // Quality is only known once a track has been resolved; unknown passes "standard".
@@ -102,7 +103,7 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> with SingleTickerPr
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(spacing: 6, children: [
-        sourceChip('spotify'),
+        sourceChip('catalog'),
         sourceChip('youtube'),
         sourceChip('soundcloud'),
         const SizedBox(height: 24, child: VerticalDivider()),

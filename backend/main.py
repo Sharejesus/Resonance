@@ -6,13 +6,16 @@ import asyncio
 import hmac
 import logging
 import os
+import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from config import get_paths
 from database import init_db
@@ -60,12 +63,17 @@ app.add_middleware(
 )
 
 API_TOKEN = os.environ.get("RESONANCE_TOKEN", "")
+ROUTERS = (playback, browse, cache, downloads, recommendations, library, settings)
+API_PREFIXES = tuple(module.router.prefix for module in ROUTERS)
 
 
 @app.middleware("http")
 async def require_token(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
-    """Optional shared secret for when the backend listens on the LAN (e.g. for a phone)."""
-    if not API_TOKEN or request.method == "OPTIONS" or request.url.path == "/health":
+    """Optional shared secret for when the backend listens on the LAN (e.g. for a phone).
+
+    Only the API is protected; the web app's static files must load before it can ask for the token."""
+    path = request.url.path
+    if not API_TOKEN or request.method == "OPTIONS" or path == "/health" or not path.startswith(API_PREFIXES):
         return await call_next(request)
     supplied = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
     supplied = supplied or request.query_params.get("token", "")
@@ -85,5 +93,21 @@ def health() -> dict[str, object]:
     return {"status": "ok", "ffmpeg": yt_dlp_service.ffmpeg_available()}
 
 
-for module in (playback, browse, cache, downloads, recommendations, library, settings):
+for module in ROUTERS:
     app.include_router(module.router)
+
+
+def web_dir() -> Path | None:
+    """The built Flutter web app (PWA), if present: served at / next to the API."""
+    if os.environ.get("RESONANCE_WEB_DIR"):
+        candidates = [Path(os.environ["RESONANCE_WEB_DIR"])]
+    elif getattr(sys, "frozen", False):
+        candidates = [Path(sys.executable).parent / "web"]
+    else:
+        candidates = [Path(__file__).resolve().parent.parent / "frontend" / "build" / "web"]
+    return next((c for c in candidates if (c / "index.html").is_file()), None)
+
+
+# Mounted last so every API route above takes precedence over the static files.
+if (WEB_DIR := web_dir()) is not None:
+    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

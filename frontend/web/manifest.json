@@ -2,11 +2,13 @@
     "name": "Resonance",
     "short_name": "Resonance",
     "start_url": ".",
+    "scope": ".",
+    "id": "resonance",
     "display": "standalone",
     "background_color": "#120D24",
     "theme_color": "#7C4DFF",
     "description": "Personal music & podcast player",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
