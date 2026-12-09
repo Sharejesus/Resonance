@@ -39,19 +39,30 @@ Optional environment variables for the backend:
 | `RESONANCE_YTDLP` | Command to run yt-dlp (default: the installed Python module) |
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Enable Spotify catalog search. Without them, pasted Spotify links still work |
 
-## Linux package (.deb)
+## Desktop packages
 
-```bash
-packaging/linux/build_deb.sh
-```
+Installers live in `releases/`. Each one bundles the app with the backend frozen by
+PyInstaller, so no Python is needed. The app starts that backend on port 8090 when nothing
+is answering there, and the backend exits when the app does.
 
-This builds `dist/resonance_<version>_amd64.deb`. It contains the Flutter app plus the
-backend frozen with PyInstaller, so no system Python is needed. Install it with
-`sudo apt install ./dist/resonance_*.deb` and start it with `resonance` or from the app
-menu. The launcher starts the backend on port 8090 when it isn't already running. Build
-requirements: Flutter, Python 3.11+, `clang cmake ninja-build pkg-config libgtk-3-dev
-libmpv-dev`. The package needs Ubuntu 24.04 / Debian 13 or newer (glibc 2.39) and
-`libmpv2`.
+| Platform | Build | Output |
+|---|---|---|
+| Linux (Ubuntu 24.04+/Debian 13+) | `packaging/linux/build_deb.sh` | `resonance_<v>_amd64.deb` |
+| macOS (Apple Silicon) | `packaging/macos/build_dmg.sh` | `Resonance-<v>-macos-arm64.dmg` |
+| Windows (x64) | `packaging/windows/build_installer.ps1` | `Resonance-<v>-windows-x64-setup.exe` |
+
+Each must be built on its own OS. The **Desktop release** GitHub Actions workflow
+(Actions tab → Desktop release → Run workflow) builds the macOS and Windows installers
+on GitHub's machines and commits them to `releases/`.
+
+- **Linux:** install with `sudo apt install ./resonance_*.deb`. It needs `libmpv2`; build
+  dependencies are `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev`.
+- **macOS:** the app is ad-hoc signed, not notarised. On first launch, right-click
+  Resonance.app → Open, or allow it in System Settings → Privacy & Security.
+- **Windows:** the installer isn't code-signed, so SmartScreen may warn; choose
+  "More info" → "Run anyway".
+- **ffmpeg** is only bundled where the OS provides it. Without it, downloads keep their
+  original format instead of MP3 320.
 
 ## Tests
 

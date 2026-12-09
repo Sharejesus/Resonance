@@ -17,13 +17,8 @@ rm -rf "$WORK" && mkdir -p "$PKG" "$ROOT/dist"
 echo "==> Flutter app"
 (cd "$ROOT/frontend" && flutter build linux --release)
 
-echo "==> Backend (PyInstaller, clean venv so only runtime deps are bundled)"
-python3 -m venv "$WORK/venv"
-"$WORK/venv/bin/pip" install -q --upgrade pip
-"$WORK/venv/bin/pip" install -q fastapi "uvicorn[standard]" sqlalchemy httpx pydantic yt-dlp pyinstaller
-(cd "$ROOT/backend" && "$WORK/venv/bin/pyinstaller" --noconfirm --onedir --name resonance-backend \
-    --distpath "$WORK/backend-dist" --workpath "$WORK/backend-build" --specpath "$WORK" \
-    --collect-submodules uvicorn --collect-submodules yt_dlp run_server.py)
+echo "==> Backend"
+"$ROOT/packaging/build_backend.sh" "$WORK"
 
 echo "==> Layout"
 install -d "$PKG/opt/resonance" "$PKG/usr/bin" "$PKG/usr/share/applications" \

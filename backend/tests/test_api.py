@@ -152,3 +152,16 @@ def test_download_episode_end_to_end(client, monkeypatch) -> None:
     assert expected.read_bytes() == b"ID3fake"
     assert rows[0]["track"]["downloaded"] is True and rows[0]["track"]["code"]
     assert client.get("/downloads/storage/usage").json()["downloads_count"] == 1
+
+
+def test_parent_watch_detects_exited_process() -> None:
+    import os
+    import subprocess
+    import sys
+
+    from services.parent_watch import process_alive
+
+    assert process_alive(os.getpid())
+    child = subprocess.Popen([sys.executable, "-c", "pass"])
+    child.wait()
+    assert not process_alive(child.pid)

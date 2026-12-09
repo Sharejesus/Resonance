@@ -9,6 +9,7 @@ import os
 import re
 import shlex
 import shutil
+import subprocess
 import sys
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -92,6 +93,10 @@ def _base_command() -> list[str]:
     return [sys.executable, "-m", "yt_dlp"]
 
 
+# On Windows the packaged backend has no console, so each console child would pop up a window.
+_NO_WINDOW: dict[str, Any] = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
+
+
 def auth_args() -> list[str]:
     settings = load_settings()
     args: list[str] = []
@@ -117,6 +122,7 @@ class YtDlpRunner:
             stderr=asyncio.subprocess.PIPE,
             # `-J` prints the whole info dict on one line, often far past asyncio's 64 KiB default.
             limit=64 * 1024 * 1024,
+            **_NO_WINDOW,
         )
         stdout_lines: list[str] = []
 
