@@ -2,7 +2,7 @@
 
 A personal, single-user music & podcast player: a Flutter app (`frontend/`) backed by a
 local FastAPI service (`backend/`) that searches sources, resolves audio with yt-dlp,
-and keeps everything in a hidden `~/.resonance/` folder. See `CLAUDE.md` for the full spec.
+and keeps everything in a hidden `~/.resonance/` folder.
 
 > Resonance is a personal-use player. You are responsible for ensuring you have the right
 > to access the content you play.
