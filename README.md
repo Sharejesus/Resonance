@@ -39,6 +39,20 @@ Optional environment variables for the backend:
 | `RESONANCE_YTDLP` | Command to run yt-dlp (default: the installed Python module) |
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Enable Spotify catalog search. Without them, pasted Spotify links still work |
 
+## Linux package (.deb)
+
+```bash
+packaging/linux/build_deb.sh
+```
+
+This builds `dist/resonance_<version>_amd64.deb`. It contains the Flutter app plus the
+backend frozen with PyInstaller, so no system Python is needed. Install it with
+`sudo apt install ./dist/resonance_*.deb` and start it with `resonance` or from the app
+menu. The launcher starts the backend on port 8090 when it isn't already running. Build
+requirements: Flutter, Python 3.11+, `clang cmake ninja-build pkg-config libgtk-3-dev
+libmpv-dev`. The package needs Ubuntu 24.04 / Debian 13 or newer (glibc 2.39) and
+`libmpv2`.
+
 ## Tests
 
 ```bash

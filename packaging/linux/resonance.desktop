@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Resonance
+GenericName=Music & Podcast Player
+Comment=Personal music and podcast player
+Exec=resonance
+Icon=resonance
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;podcast;player;
+StartupWMClass=app.resonance.resonance
