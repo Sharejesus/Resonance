@@ -10,11 +10,12 @@ mkdir -p "$WORK"
 if [ -x "$WORK/venv/Scripts/python.exe" ]; then VPY="$WORK/venv/Scripts/python.exe"; else VPY="$WORK/venv/bin/python"; fi
 "$VPY" -m pip install -q --upgrade pip
 "$VPY" -m pip install -q fastapi "uvicorn[standard]" sqlalchemy httpx pydantic yt-dlp pyinstaller
+# `${EXTRA[@]+...}` below: macOS bash 3.2 treats an empty array as unset under `set -u`.
 EXTRA=()
 # Windows: no console window for the background server (yt-dlp children get
 # CREATE_NO_WINDOW in yt_dlp_service.py for the same reason).
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) EXTRA+=(--noconsole) ;; esac
 cd "$ROOT/backend"
-"$VPY" -m PyInstaller --noconfirm --onedir --name resonance-backend "${EXTRA[@]}" \
+"$VPY" -m PyInstaller --noconfirm --onedir --name resonance-backend ${EXTRA[@]+"${EXTRA[@]}"} \
     --distpath "$WORK/backend-dist" --workpath "$WORK/backend-build" --specpath "$WORK" \
     --collect-submodules uvicorn --collect-submodules yt_dlp run_server.py
