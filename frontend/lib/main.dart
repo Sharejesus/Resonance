@@ -1,0 +1,44 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'providers/app_providers.dart';
+import 'screens/shell.dart';
+import 'services/audio_handler.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  MediaKit.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  final audioHandler = await initAudioHandler();
+  runApp(ProviderScope(
+    overrides: [
+      prefsProvider.overrideWithValue(prefs),
+      audioHandlerProvider.overrideWithValue(audioHandler),
+    ],
+    child: const ResonanceApp(),
+  ));
+}
+
+class ResonanceApp extends StatelessWidget {
+  const ResonanceApp({super.key, this.home = const AppShell()});
+
+  final Widget home;
+
+  static ThemeData theme(Brightness brightness) => ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF7C4DFF), brightness: brightness),
+        visualDensity: VisualDensity.standard,
+      );
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        title: 'Resonance',
+        debugShowCheckedModeBanner: false,
+        theme: theme(Brightness.light),
+        darkTheme: theme(Brightness.dark),
+        themeMode: ThemeMode.dark,
+        home: home,
+      );
+}

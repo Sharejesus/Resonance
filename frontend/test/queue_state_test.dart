@@ -1,0 +1,78 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:resonance/models/queue_state.dart';
+import 'package:resonance/models/track.dart';
+
+Track song(String id) => Track(id: id, kind: TrackKind.song, title: id);
+Track episode(String id) => Track(id: id, kind: TrackKind.episode, title: id);
+
+void main() {
+  final songs = [for (final id in ['a', 'b', 'c', 'd']) song(id)];
+
+  test('next/previous respect repeat modes', () {
+    var q = const QueueState().load(songs, 3);
+    expect(q.nextIndexOnSkip(), isNull);
+    expect(q.nextIndexOnComplete(), isNull);
+
+    q = q.cycleRepeat(); // all
+    expect(q.repeat, LoopMode.all);
+    expect(q.nextIndexOnSkip(), 0);
+
+    q = q.cycleRepeat(); // one
+    expect(q.nextIndexOnComplete(), 3, reason: 'repeat-one replays when a track ends');
+    expect(q.nextIndexOnSkip(), 0, reason: 'pressing next still moves on');
+
+    q = q.copyWith(index: 0, repeat: LoopMode.all);
+    expect(q.previousIndex(), 3);
+  });
+
+  test('shuffle keeps current first and restores original order', () {
+    final q = const QueueState().load(songs, 2);
+    final shuffled = q.toggleShuffle(random: Random(1));
+    expect(shuffled.shuffle, isTrue);
+    expect(shuffled.current, song('c'));
+    expect(shuffled.index, 0);
+    expect(shuffled.tracks.toSet(), songs.toSet());
+
+    final restored = shuffled.append(song('e')).toggleShuffle();
+    expect(restored.shuffle, isFalse);
+    expect(restored.tracks.map((t) => t.id), ['a', 'b', 'c', 'd', 'e']);
+    expect(restored.current, song('c'));
+  });
+
+  test('podcast episodes ignore shuffle and repeat', () {
+    final eps = [episode('e1'), episode('e2')];
+    final q = const QueueState(repeat: LoopMode.all, shuffle: true).load(eps, 1);
+    expect(q.shuffle, isFalse, reason: 'episodes load in order even when shuffle was on');
+    expect(q.podcastMode, isTrue);
+    expect(q.effectiveRepeat, LoopMode.off);
+    expect(q.nextIndexOnComplete(), isNull);
+    expect(q.toggleShuffle(), same(q));
+    expect(q.cycleRepeat(), same(q));
+  });
+
+  test('queue editing keeps the current track playing', () {
+    var q = const QueueState().load(songs, 1); // b playing
+    q = q.insertNext(song('x'));
+    expect(q.tracks.map((t) => t.id), ['a', 'b', 'x', 'c', 'd']);
+    expect(q.current, song('b'));
+
+    q = q.insertNext(song('d')); // moving an existing track, not duplicating it
+    expect(q.tracks.map((t) => t.id), ['a', 'b', 'd', 'x', 'c']);
+
+    q = q.removeAt(0);
+    expect(q.current, song('b'));
+    expect(q.index, 0);
+
+    q = q.reorder(3, 0); // c to the front
+    expect(q.tracks.map((t) => t.id), ['c', 'b', 'd', 'x']);
+    expect(q.current, song('b'));
+
+    q = q.clearUpcoming();
+    expect(q.tracks.map((t) => t.id), ['c', 'b']);
+    expect(q.upNext, isEmpty);
+
+    expect(q.removeAt(q.index), same(q), reason: 'the controller handles removing the current track');
+  });
+}

@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Runtime data (never commit audio, cache or personal history)
+.resonance/
+
+.DS_Store

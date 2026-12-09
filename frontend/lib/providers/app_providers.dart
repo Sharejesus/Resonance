@@ -1,0 +1,105 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../services/api_client.dart';
+import '../services/audio_handler.dart';
+
+/// Overridden in main() once SharedPreferences has loaded.
+final prefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError('prefsProvider not overridden'));
+
+/// Overridden in main() once the audio service is registered.
+final audioHandlerProvider =
+    Provider<ResonanceAudioHandler>((ref) => throw UnimplementedError('audioHandlerProvider not overridden'));
+
+String defaultBackendUrl() {
+  // The Android emulator reaches the host machine's localhost through 10.0.2.2.
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) return 'http://10.0.2.2:8090';
+  return 'http://127.0.0.1:8090';
+}
+
+class BackendConfig {
+  const BackendConfig({required this.url, required this.token});
+
+  final String url;
+  final String token;
+}
+
+class BackendConfigNotifier extends Notifier<BackendConfig> {
+  static const _urlKey = 'backend_url';
+  static const _tokenKey = 'backend_token';
+
+  @override
+  BackendConfig build() {
+    final prefs = ref.watch(prefsProvider);
+    return BackendConfig(
+      url: prefs.getString(_urlKey) ?? defaultBackendUrl(),
+      token: prefs.getString(_tokenKey) ?? '',
+    );
+  }
+
+  Future<void> update({required String url, required String token}) async {
+    final prefs = ref.read(prefsProvider);
+    await prefs.setString(_urlKey, url.trim());
+    await prefs.setString(_tokenKey, token.trim());
+    state = BackendConfig(url: url.trim(), token: token.trim());
+  }
+}
+
+final backendConfigProvider = NotifierProvider<BackendConfigNotifier, BackendConfig>(BackendConfigNotifier.new);
+
+final apiProvider = Provider<ApiClient>((ref) {
+  final config = ref.watch(backendConfigProvider);
+  return ApiClient(baseUrl: config.url, token: config.token);
+});
+
+class DisclaimerNotifier extends Notifier<bool> {
+  static const _key = 'disclaimer_accepted';
+
+  @override
+  bool build() => ref.watch(prefsProvider).getBool(_key) ?? false;
+
+  Future<void> accept() async {
+    await ref.read(prefsProvider).setBool(_key, true);
+    state = true;
+  }
+}
+
+final disclaimerAcceptedProvider = NotifierProvider<DisclaimerNotifier, bool>(DisclaimerNotifier.new);
+
+/// Bottom navigation tab (0 Home, 1 Browse, 2 Library, 3 For You).
+class TabNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void select(int index) => state = index;
+}
+
+final tabProvider = NotifierProvider<TabNotifier, int>(TabNotifier.new);
+
+/// Query submitted from any screen's search bar; Browse shows its results.
+class SearchQueryNotifier extends Notifier<String> {
+  @override
+  String build() => '';
+
+  void submit(String query) => state = query.trim();
+}
+
+final searchQueryProvider = NotifierProvider<SearchQueryNotifier, String>(SearchQueryNotifier.new);
+
+/// One-shot user-facing message (snackbar) raised outside the widget tree. Each message is a
+/// new object, so repeating the same text still notifies listeners.
+class AppMessage {
+  AppMessage(this.text);
+
+  final String text;
+}
+
+class MessageNotifier extends Notifier<AppMessage?> {
+  @override
+  AppMessage? build() => null;
+
+  void show(String text) => state = AppMessage(text);
+}
+
+final messageProvider = NotifierProvider<MessageNotifier, AppMessage?>(MessageNotifier.new);
