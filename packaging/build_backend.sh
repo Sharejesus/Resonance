@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Freezes the backend with PyInstaller from a clean venv (only runtime deps bundled).
+# Usage: build_backend.sh <work-dir>  ->  <work-dir>/backend-dist/resonance-backend/
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+WORK="$1"
+PY="${PYTHON:-python3}"
+mkdir -p "$WORK"
+"$PY" -m venv "$WORK/venv"
+if [ -x "$WORK/venv/Scripts/python.exe" ]; then VPY="$WORK/venv/Scripts/python.exe"; else VPY="$WORK/venv/bin/python"; fi
+"$VPY" -m pip install -q --upgrade pip
+"$VPY" -m pip install -q fastapi "uvicorn[standard]" sqlalchemy httpx pydantic yt-dlp pyinstaller
+EXTRA=()
+# Windows: no console window for the background server (yt-dlp children get
+# CREATE_NO_WINDOW in yt_dlp_service.py for the same reason).
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) EXTRA+=(--noconsole) ;; esac
+cd "$ROOT/backend"
+"$VPY" -m PyInstaller --noconfirm --onedir --name resonance-backend "${EXTRA[@]}" \
+    --distpath "$WORK/backend-dist" --workpath "$WORK/backend-build" --specpath "$WORK" \
+    --collect-submodules uvicorn --collect-submodules yt_dlp run_server.py

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import logging
 import os
@@ -17,6 +18,7 @@ from config import get_paths
 from database import init_db
 from routes import browse, cache, downloads, library, playback, recommendations, settings
 from services import yt_dlp_service
+from services.parent_watch import watch_parent
 
 log = logging.getLogger("resonance")
 
@@ -41,7 +43,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if not yt_dlp_service.ffmpeg_available():
         log.warning("ffmpeg not found: downloads keep their source format instead of MP3 320")
     log.info("Resonance backend ready; data in %s", get_paths().root)
+    watcher = asyncio.create_task(watch_parent())
     yield
+    watcher.cancel()
 
 
 app = FastAPI(title="Resonance", version="1.0.0", lifespan=lifespan)
