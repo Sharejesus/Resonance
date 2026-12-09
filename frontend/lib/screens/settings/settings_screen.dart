@@ -135,6 +135,31 @@ class _ServerSettings extends StatelessWidget {
           onChangeEnd: (v) => onChange({'cache_limit_mb': v.round()}),
         ),
       ),
+      SwitchListTile(
+        value: settings.catboxEnabled,
+        title: const Text('Encrypted cloud backup'),
+        subtitle: const Text('Back up played audio to catbox.moe, encrypted with a key that never leaves this '
+            'device, so evicted tracks replay without re-downloading. Nobody else can play the uploads.'),
+        onChanged: (v) => onChange({'catbox_enabled': v}),
+      ),
+      ListTile(
+        enabled: settings.catboxEnabled,
+        leading: const Icon(Icons.key_outlined),
+        title: const Text('Catbox account (optional)'),
+        subtitle: Text(settings.catboxUserhash.isNotEmpty
+            ? 'Uploading with your account hash. Long-press to clear.'
+            : 'Anonymous uploads. Add your account hash if catbox refuses them.'),
+        onTap: () async {
+          final value = await promptForText(
+            context,
+            title: 'Catbox account hash',
+            label: 'Userhash from your catbox.moe account page',
+            initial: settings.catboxUserhash,
+          );
+          if (value != null) onChange({'catbox_userhash': value.trim()});
+        },
+        onLongPress: () => onChange({'catbox_userhash': ''}),
+      ),
       const SectionHeader(title: 'Podcasts'),
       SwitchListTile(
         value: settings.checkNewEpisodesOnOpen,

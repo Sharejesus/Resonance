@@ -1,9 +1,7 @@
-"""Private play cache.
+"""Private play cache: tracks are fetched once while playing and replayed from disk.
 
-The original spec uploaded played tracks to catbox.moe so re-plays could skip
-re-downloading. Catbox files are public to anyone holding the link, which would
-make this a distribution tool, so the same "fetch once while playing, replay from
-cache" behaviour is implemented against a local, size-capped folder instead.
+Cached files can additionally be backed up to catbox.moe, encrypted with a local key
+(see services/catbox_service.py), so an evicted or cleared file can be restored later.
 """
 
 from __future__ import annotations
@@ -84,6 +82,10 @@ async def cache_track(track_id: str) -> None:
         enforce_limit(session)
         write_sources_file(session)
     log.info("cached %s (%d bytes)", track_id, path.stat().st_size if path.exists() else 0)
+    # Still playing: this is the "upload while playing" moment for the encrypted backup.
+    from services.catbox_service import schedule_backup  # catbox_service imports this module
+
+    schedule_backup(track_id)
 
 
 def schedule_cache(track_id: str) -> bool:

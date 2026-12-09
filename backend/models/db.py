@@ -31,7 +31,7 @@ class Track(Base):
     podcast_name: Mapped[str] = mapped_column(String, default="")
     duration: Mapped[float] = mapped_column(Float, default=0.0)
     artwork_url: Mapped[str] = mapped_column(String, default="")
-    platform: Mapped[str] = mapped_column(String, default="youtube")  # spotify|youtube|soundcloud|rss
+    platform: Mapped[str] = mapped_column(String, default="youtube")  # youtube|soundcloud|rss or a metadata catalog
     source_url: Mapped[str] = mapped_column(String, default="")
     genre: Mapped[str] = mapped_column(String, default="")
     tags: Mapped[list[str]] = mapped_column(JSON, default=list)
@@ -84,6 +84,20 @@ class CacheEntry(Base):
     size_bytes: Mapped[int] = mapped_column(Integer, default=0)
     complete: Mapped[bool] = mapped_column(Boolean, default=False)
     last_access: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class CatboxUpload(Base):
+    """Encrypted catbox.moe backup of a played track (see services/catbox_service.py).
+
+    The URLs point at ciphertext only; the key lives in `.resonance/catbox.key`."""
+
+    __tablename__ = "catbox_uploads"
+
+    track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id", ondelete="CASCADE"), primary_key=True)
+    urls: Mapped[list[str]] = mapped_column(JSON, default=list)
+    ext: Mapped[str] = mapped_column(String, default="")
+    size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
 class TrackCode(Base):

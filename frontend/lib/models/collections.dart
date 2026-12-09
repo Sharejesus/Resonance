@@ -206,6 +206,8 @@ class ServerSettings {
     required this.audioQuality,
     required this.cacheEnabled,
     required this.cacheLimitMb,
+    this.catboxEnabled = false,
+    this.catboxUserhash = '',
     required this.checkNewEpisodesOnOpen,
     required this.cookiesFile,
     required this.cookiesFromBrowser,
@@ -215,6 +217,8 @@ class ServerSettings {
         audioQuality: json['audio_quality'] as String? ?? 'mp3_320',
         cacheEnabled: json['cache_enabled'] as bool? ?? true,
         cacheLimitMb: (json['cache_limit_mb'] as num? ?? 2048).toInt(),
+        catboxEnabled: json['catbox_enabled'] as bool? ?? false,
+        catboxUserhash: json['catbox_userhash'] as String? ?? '',
         checkNewEpisodesOnOpen: json['check_new_episodes_on_open'] as bool? ?? true,
         cookiesFile: json['cookies_file'] as String? ?? '',
         cookiesFromBrowser: json['cookies_from_browser'] as String? ?? '',
@@ -223,6 +227,8 @@ class ServerSettings {
   final String audioQuality;
   final bool cacheEnabled;
   final int cacheLimitMb;
+  final bool catboxEnabled;
+  final String catboxUserhash;
   final bool checkNewEpisodesOnOpen;
   final String cookiesFile;
   final String cookiesFromBrowser;

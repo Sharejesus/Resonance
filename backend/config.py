@@ -94,6 +94,10 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "audio_quality": "mp3_320",
     "cache_enabled": True,
     "cache_limit_mb": 2048,
+    # Opt-in: back up played audio to catbox.moe, encrypted with a key that stays on this machine.
+    "catbox_enabled": False,
+    # Optional catbox.moe account hash; uploads are anonymous without it.
+    "catbox_userhash": "",
     "check_new_episodes_on_open": True,
     # Optional yt-dlp authentication for when YouTube asks to "confirm you're not a bot".
     "cookies_file": "",

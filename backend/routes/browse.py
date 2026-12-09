@@ -26,7 +26,7 @@ UNAVAILABLE = "This source is unavailable right now. Try again later."
 async def search(
     q: str = Query(..., min_length=1, max_length=300),
     type: str = Query("all", pattern="^(all|songs|podcasts|artists|albums)$"),
-    sources: str | None = Query(None, description="Comma-separated: spotify,youtube,soundcloud"),
+    sources: str | None = Query(None, description="Comma-separated: catalog,youtube,soundcloud (spotify = catalog)"),
     session: Session = Depends(get_session),
 ) -> SearchResults:
     source_list = [s.strip() for s in sources.split(",") if s.strip()] if sources else None

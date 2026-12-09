@@ -1,4 +1,4 @@
-"""Private play cache (replaces the spec's catbox.py; see services/cache_service.py for why)."""
+"""Private play cache (local files; encrypted catbox backups live in services/catbox_service.py)."""
 
 from __future__ import annotations
 

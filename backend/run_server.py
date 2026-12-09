@@ -25,6 +25,8 @@ def main() -> None:
         host=os.environ.get("RESONANCE_HOST", "127.0.0.1"),
         port=int(os.environ.get("RESONANCE_PORT", "8090")),
         log_level="info",
+        # The API is plain HTTP; skipping websocket support avoids importing an unused library.
+        ws="none",
     )
 
 

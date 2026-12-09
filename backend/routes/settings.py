@@ -55,7 +55,9 @@ def export(session: Session = Depends(get_session)) -> StreamingResponse:
     ]
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("settings.json", json.dumps(load_settings(), indent=2))
+        # The catbox account hash works like a password; keep it out of exports.
+        exported = {k: v for k, v in load_settings().items() if k != "catbox_userhash"}
+        archive.writestr("settings.json", json.dumps(exported, indent=2))
         archive.writestr("history.json", json.dumps(history, indent=2))
         archive.writestr("liked.json", json.dumps(liked, indent=2, ensure_ascii=False))
         archive.writestr("followed_podcasts.json", json.dumps(podcasts, indent=2, ensure_ascii=False))

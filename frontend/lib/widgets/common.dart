@@ -30,7 +30,7 @@ String formatDate(DateTime date) {
 
 /// Neutral source labels: the UI deliberately avoids third-party names and logos.
 String sourceLabel(String platform) => switch (platform) {
-      'spotify' => 'Catalog',
+      'catalog' || 'spotify' || 'deezer' || 'itunes' => 'Catalog',
       'youtube' => 'Video',
       'soundcloud' => 'Cloud',
       'rss' => 'Feed',

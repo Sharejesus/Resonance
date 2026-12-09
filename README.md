@@ -52,7 +52,7 @@ flutter run -d <device>
 ```
 
 The app talks to `http://127.0.0.1:8090` by default (`10.0.2.2:8090` on the Android
-emulator). To use a phone, run the backend on your computer with
+emulator). For `flutter run -d chrome`, add `--dart-define=RESONANCE_API=http://127.0.0.1:8090`. To use a phone, run the backend on your computer with
 `RESONANCE_TOKEN=<secret> uvicorn main:app --host 0.0.0.0 --port 8090`, then set the
 address and token in the app under Home › Settings › Backend address.
 
@@ -63,7 +63,18 @@ Optional environment variables for the backend:
 | `RESONANCE_HOME` | Data folder (default `~/.resonance`, or `%APPDATA%\.resonance` on Windows) |
 | `RESONANCE_TOKEN` | Require this bearer token on every request (use when listening on the LAN) |
 | `RESONANCE_YTDLP` | Command to run yt-dlp (default: the installed Python module) |
-| `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Enable Spotify catalog search. Without them, pasted Spotify links still work |
+| `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Optional: use Spotify for catalog search. Without them, search uses Deezer's and Apple's public catalogs |
+| `RESONANCE_WEB_DIR` | Serve the web app from this folder (default: `frontend/build/web`, or the copy bundled in the packages) |
+
+## Web app (PWA)
+
+The backend also serves the app itself at `http://127.0.0.1:8090/`, as an installable
+web app: open it in Chrome or Edge and choose **Install** in the address bar (Safari:
+File › Add to Dock). It uses the same backend, library and settings as the desktop app.
+
+- **Desktop packages:** the web app is bundled. It's available whenever the desktop app is
+  open, or run the backend alone (Linux: `/opt/resonance/backend/resonance-backend`).
+- **From source:** `cd frontend && flutter build web`, then start the backend as above.
 
 ## Desktop packages
 
@@ -79,7 +90,7 @@ is answering there, and the backend exits when the app does.
 
 Each must be built on its own OS. The **Desktop release** GitHub Actions workflow
 (Actions tab → Desktop release → Run workflow) builds the macOS and Windows installers
-on GitHub's machines and commits them to `releases/`.
+on GitHub's machines and commits them to `releases/`. Every package includes the web app.
 
 - **Linux:** install with `sudo apt install ./resonance_*.deb`. It needs `libmpv2`; build
   dependencies are `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev`.
@@ -102,7 +113,11 @@ cd frontend && flutter analyze && flutter test
 
 ## How it works
 
-- **Source resolution**: Spotify (metadata only) → YouTube → SoundCloud. Each step that
+- **Discovery vs. playback**: search finds songs in a music catalog: Spotify if you
+  added API credentials, otherwise Deezer, falling back to Apple's iTunes directory.
+  None of them needs an account. Catalogs only supply metadata (title, artist, album,
+  artwork). Nothing ever plays from them, and their preview clips are never used.
+- **Source resolution**: catalog metadata → YouTube → SoundCloud. Each step that
   fails (not found, geo-block, bot check, format) is logged, and the chain falls through
   to the next source. Transient errors retry with exponential backoff (3 attempts), and
   YouTube gets alternate player clients and a looser format selector before it is skipped.
@@ -114,9 +129,20 @@ cd frontend && flutter analyze && flutter test
 - **Podcasts**: found in the public podcast directory and read from their RSS feeds, with
   YouTube playlists as the fallback. Followed shows are checked for new episodes on app
   open, at most once per 30 s per show.
-- **Play cache** (replaces the spec's catbox.moe upload, see below): while a track plays,
-  it is saved to `.resonance/cache/` under an opaque name. Replays stream from disk.
-  The cache is size-capped (LRU, default 2 GB) and never leaves the machine.
+- **Play cache**: while a track plays, it is saved to `.resonance/cache/` under an opaque
+  name. Replays stream from disk. The cache is size-capped (LRU, default 2 GB).
+- **Encrypted catbox.moe backup** (opt-in: Settings › Encrypted cloud backup): while a
+  track plays, its cached file is encrypted and uploaded to catbox.moe. Files over 200 MB
+  are split into parts. If the cached copy is later evicted or cleared, the next play
+  downloads the backup, decrypts it back into the cache, and plays it from there.
+  - Encryption is AES-256-GCM with a key generated on first use at `.resonance/catbox.key`.
+    The key never leaves your machine and is not in the data export.
+  - Uploads have random names and no metadata, so only ciphertext is public. Without the
+    key nobody can play, identify, or share the files.
+  - Back up `catbox.key` if you want backups to survive a reinstall. Without it, existing
+    backups can't be read and are simply re-made.
+  - Anonymous catbox uploads can't be deleted later. If catbox refuses anonymous uploads
+    from your network, add your catbox account's userhash in Settings.
 - **Downloads**: `.resonance/downloads/music/{artist}/{title}.mp3` and
   `.resonance/downloads/podcasts/{show}/{episode}.mp3`.
 - **Codes & playlists**: cached, downloaded, or playlisted tracks get an `RSN-XXXXX`
@@ -128,15 +154,15 @@ cd frontend && flutter analyze && flutter test
 
 ## Deviations from the spec
 
-- **No catbox.moe uploads.** Catbox files are publicly downloadable by anyone with the
-  link, so uploading played tracks would publicly distribute copyrighted audio. That
-  conflicts with the spec's own "no sharing or public distribution" rule. The private
-  local play cache gives the same "don't re-download on replay" benefit. Accordingly,
-  `routes/catbox.py` and `services/catbox_service.py` are `routes/cache.py` and
-  `services/cache_service.py`, and `sources.json` has `cache_path` instead of `catbox_url`.
+- **catbox.moe uploads are encrypted.** The spec uploads played files as-is,
+  but catbox links are public, so that would publicly distribute copyrighted audio. Files
+  are encrypted with a local key first (see above), so nobody else can download or play
+  them. `sources.json` records each track's encrypted `catbox_url` (or `catbox_urls` when
+  split) next to its `cache_path`.
 - **Neutral source labels.** To follow the no-logos/no-trademarks rule, the UI labels
-  sources generically: Catalog (Spotify), Video (YouTube), Cloud (SoundCloud), and Feed (RSS).
-- Spotify search needs API credentials. Spotify audio is DRM-protected, so Spotify only
-  ever supplies metadata.
-- REST on localhost is used for Flutter ↔ backend. Packaging (Tauri/PWA) is not set up;
-  `flutter build web` produces a PWA-capable build.
+  sources generically: Catalog (Spotify, Deezer or iTunes), Video (YouTube), Cloud
+  (SoundCloud), and Feed (RSS).
+- **Native desktop apps instead of Tauri.** Tauri wraps web front-ends; Flutter builds
+  native desktop apps directly, so the desktop packages are Flutter's own (see Desktop
+  packages). The web build is served as a PWA, and Flutter ↔ backend uses REST on
+  localhost, one of the spec's two options.
