@@ -6,6 +6,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'providers/app_providers.dart';
+import 'screens/lock/lock_screen.dart';
 import 'screens/shell.dart';
 import 'services/audio_handler.dart';
 import 'services/backend_launcher.dart';
@@ -34,7 +35,7 @@ Future<void> main() async {
 }
 
 class ResonanceApp extends StatelessWidget {
-  const ResonanceApp({super.key, this.home = const AppShell()});
+  const ResonanceApp({super.key, this.home = const LockGate(child: AppShell())});
 
   final Widget home;
 

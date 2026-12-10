@@ -100,6 +100,18 @@ class CatboxUpload(Base):
     uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class AuthSession(Base):
+    """An unlocked session (see services/auth_service.py). `id` is the SHA-256 of the token."""
+
+    __tablename__ = "auth_sessions"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    pin_version: Mapped[str] = mapped_column(String, default="")
+    label: Mapped[str] = mapped_column(String, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_seen: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
 class TrackCode(Base):
     __tablename__ = "track_codes"
 

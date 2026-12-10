@@ -178,5 +178,6 @@ class SettingsIn(BaseModel):
     catbox_enabled: bool | None = None
     catbox_userhash: str | None = Field(default=None, max_length=64)
     check_new_episodes_on_open: bool | None = None
+    network_access: bool | None = None
     cookies_file: str | None = None
     cookies_from_browser: str | None = None

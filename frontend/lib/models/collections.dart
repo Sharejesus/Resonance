@@ -208,6 +208,7 @@ class ServerSettings {
     required this.cacheLimitMb,
     this.catboxEnabled = false,
     this.catboxUserhash = '',
+    this.networkAccess = false,
     required this.checkNewEpisodesOnOpen,
     required this.cookiesFile,
     required this.cookiesFromBrowser,
@@ -219,6 +220,7 @@ class ServerSettings {
         cacheLimitMb: (json['cache_limit_mb'] as num? ?? 2048).toInt(),
         catboxEnabled: json['catbox_enabled'] as bool? ?? false,
         catboxUserhash: json['catbox_userhash'] as String? ?? '',
+        networkAccess: json['network_access'] as bool? ?? false,
         checkNewEpisodesOnOpen: json['check_new_episodes_on_open'] as bool? ?? true,
         cookiesFile: json['cookies_file'] as String? ?? '',
         cookiesFromBrowser: json['cookies_from_browser'] as String? ?? '',
@@ -229,7 +231,44 @@ class ServerSettings {
   final int cacheLimitMb;
   final bool catboxEnabled;
   final String catboxUserhash;
+  final bool networkAccess;
   final bool checkNewEpisodesOnOpen;
   final String cookiesFile;
   final String cookiesFromBrowser;
+}
+
+/// State of the backend's PIN lock (`GET /auth/status`).
+class AuthStatus {
+  const AuthStatus({
+    required this.pinSet,
+    required this.unlocked,
+    this.retryAfter = 0,
+    this.canSetUp = false,
+    this.isLocal = true,
+    this.networkAccess = false,
+    this.lanAddresses = const [],
+  });
+
+  factory AuthStatus.fromJson(Json json) => AuthStatus(
+        pinSet: json['pin_set'] as bool? ?? false,
+        unlocked: json['unlocked'] as bool? ?? true,
+        retryAfter: (json['retry_after'] as num? ?? 0).toInt(),
+        canSetUp: json['can_set_up'] as bool? ?? false,
+        isLocal: json['is_local'] as bool? ?? true,
+        networkAccess: json['network_access'] as bool? ?? false,
+        lanAddresses: (json['lan_addresses'] as List<Object?>? ?? []).whereType<String>().toList(),
+      );
+
+  /// A backend without the lock feature (or unreachable) behaves as unlocked.
+  static const open = AuthStatus(pinSet: false, unlocked: true);
+
+  final bool pinSet;
+  final bool unlocked;
+  final int retryAfter;
+  final bool canSetUp;
+  final bool isLocal;
+  final bool networkAccess;
+  final List<String> lanAddresses;
+
+  bool get locked => pinSet && !unlocked;
 }
