@@ -35,6 +35,29 @@ class BackendLauncher {
 
   void stop() => _process.kill();
 
+  /// The key that marks this desktop app as trusted, so the website's PIN lock doesn't
+  /// apply to it. Written by the backend into its data folder (same rules as config.py);
+  /// a web page can never read it. Empty when the backend isn't on this computer.
+  static String localAppKey({required String baseUrl}) {
+    if (!(Platform.isMacOS || Platform.isWindows || Platform.isLinux)) return '';
+    final uri = Uri.tryParse(baseUrl);
+    if (uri == null || !const {'127.0.0.1', 'localhost', '::1'}.contains(uri.host)) return '';
+    final env = Platform.environment;
+    final String root;
+    if ((env['RESONANCE_HOME'] ?? '').isNotEmpty) {
+      root = env['RESONANCE_HOME']!.replaceFirst(RegExp(r'^~'), env['HOME'] ?? '');
+    } else if (Platform.isWindows && (env['APPDATA'] ?? '').isNotEmpty) {
+      root = '${env['APPDATA']}\\.resonance';
+    } else {
+      root = '${env['HOME'] ?? env['USERPROFILE'] ?? ''}/.resonance';
+    }
+    try {
+      return File('$root${Platform.pathSeparator}app.key').readAsStringSync().trim();
+    } on FileSystemException {
+      return '';
+    }
+  }
+
   static File? _bundledBackend() {
     final exeDir = File(Platform.resolvedExecutable).parent;
     final candidates = <String>[

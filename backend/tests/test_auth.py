@@ -159,3 +159,27 @@ def test_removing_the_pin_closes_network_access(client) -> None:
     assert client.post("/auth/pin/remove", json={"pin": "000000"}).status_code == 401
     assert client.post("/auth/pin/remove", json={"pin": PIN}).status_code == 204
     assert not auth.pin_is_set() and config.load_settings()["network_access"] is False
+
+
+def test_desktop_app_skips_the_pin_but_only_on_this_computer(client) -> None:
+    _setup(client)
+    key = auth.ensure_app_key()
+    assert len(key) > 30 and auth.ensure_app_key() == key  # created once
+    if __import__("os").name == "posix":
+        assert auth.app_key_path().stat().st_mode & 0o777 == 0o600
+
+    desktop = TestClient(client.app)
+    headers = {"Authorization": f"Bearer {key}"}
+    assert desktop.get("/library/home", headers=headers).status_code == 200
+    status = desktop.get("/auth/status", headers=headers).json()
+    assert status["unlocked"] and status["desktop_app"]
+
+    # The website (no key) is still locked, and a wrong key doesn't help.
+    browser = TestClient(client.app)
+    assert browser.get("/library/home").status_code == 401
+    assert browser.get("/library/home", headers={"Authorization": "Bearer guess"}).status_code == 401
+
+    # Even with the key, another device on the network still needs the PIN.
+    client.put("/settings", json={"network_access": True})
+    remote = TestClient(client.app, client=("192.168.1.50", 50000))
+    assert remote.get("/library/home", headers=headers).status_code == 401

@@ -18,6 +18,7 @@ Future<void> main() async {
   final audioHandler = await initAudioHandler();
   final backendUrl = prefs.getString('backend_url') ?? defaultBackendUrl();
   final backend = await BackendLauncher.ensureRunning(baseUrl: backendUrl);
+  final appKey = BackendLauncher.localAppKey(baseUrl: backendUrl);
   if (backend != null) {
     AppLifecycleListener(
       onExitRequested: () async {
@@ -28,7 +29,11 @@ Future<void> main() async {
   }
   runApp(
     ProviderScope(
-      overrides: [prefsProvider.overrideWithValue(prefs), audioHandlerProvider.overrideWithValue(audioHandler)],
+      overrides: [
+        prefsProvider.overrideWithValue(prefs),
+        audioHandlerProvider.overrideWithValue(audioHandler),
+        appKeyProvider.overrideWithValue(appKey),
+      ],
       child: const ResonanceApp(),
     ),
   );

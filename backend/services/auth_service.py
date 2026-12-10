@@ -1,4 +1,8 @@
-"""PIN lock for the local backend.
+"""PIN lock for the website.
+
+The lock is for the web version only. The desktop app on this computer proves it is not a
+web page by sending the app key from `.resonance/app.key`, a file browsers can't read;
+requests carrying it from this computer skip the PIN (see `is_app_key`).
 
 The PIN itself is never stored: `.resonance/auth.json` holds a salted scrypt hash. A
 correct PIN opens a session (random token; only its SHA-256 is kept in the database),
@@ -166,6 +170,38 @@ def check_pin(pin: str) -> bool:
             data["last_failure"] = now.isoformat()
         _save(data)
         return ok
+
+
+# ---------------------------------------------------------------------------
+# Desktop app key
+# ---------------------------------------------------------------------------
+
+
+def app_key_path():  # type: ignore[no-untyped-def]
+    return get_paths().root / "app.key"
+
+
+def ensure_app_key() -> str:
+    """Create the key the desktop app reads to skip the website's PIN (owner-only file)."""
+    path = app_key_path()
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        return path.read_text(encoding="utf-8").strip()
+    key = secrets.token_urlsafe(32)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(key)
+    return key
+
+
+def is_app_key(token: str) -> bool:
+    if not token:
+        return False
+    try:
+        key = app_key_path().read_text(encoding="utf-8").strip()
+    except OSError:
+        return False
+    return bool(key) and hmac.compare_digest(token, key)
 
 
 # ---------------------------------------------------------------------------

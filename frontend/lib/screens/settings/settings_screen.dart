@@ -199,18 +199,19 @@ class _SecuritySection extends ConsumerWidget {
   Future<void> _setUp(BuildContext context, WidgetRef ref) async {
     final pin = await askForPin(
       context,
-      title: 'Set up a PIN',
+      title: 'Set up a website PIN',
       confirm: true,
-      message: 'Resonance will ask for this PIN every time it opens. $pinRule',
+      message: 'The website will ask for this PIN every time it is opened in a browser. '
+          'The desktop app on this computer never asks. $pinRule',
     );
     if (pin == null || !context.mounted) return;
-    await runAction(context, () => ref.read(lockProvider.notifier).setUp(pin), success: 'PIN lock is on');
+    await runAction(context, () => ref.read(lockProvider.notifier).setUp(pin), success: 'The website is now PIN-locked');
   }
 
   Future<void> _change(BuildContext context, WidgetRef ref) async {
-    final current = await askForPin(context, title: 'Change PIN', label: 'Current PIN');
+    final current = await askForPin(context, title: 'Change website PIN', label: 'Current PIN');
     if (current == null || !context.mounted) return;
-    final next = await askForPin(context, title: 'Change PIN', label: 'New PIN', confirm: true, message: pinRule);
+    final next = await askForPin(context, title: 'Change website PIN', label: 'New PIN', confirm: true, message: pinRule);
     if (next == null || !context.mounted) return;
     await runAction(
       context,
@@ -222,14 +223,14 @@ class _SecuritySection extends ConsumerWidget {
   Future<void> _remove(BuildContext context, WidgetRef ref) async {
     final pin = await askForPin(
       context,
-      title: 'Turn off PIN lock',
-      message: 'Anyone using this computer can then open Resonance, and network access is turned off.',
+      title: 'Turn off website PIN',
+      message: 'Anyone who can open the website on this computer can then use it, and network access is turned off.',
     );
     if (pin == null || !context.mounted) return;
     await runAction(context, () async {
       await ref.read(lockProvider.notifier).removePin(pin);
       ref.invalidate(serverSettingsProvider);
-    }, success: 'PIN lock is off');
+    }, success: 'Website PIN lock is off');
   }
 
   Future<void> _network(BuildContext context, WidgetRef ref, bool on) => runAction(context, () async {
@@ -250,29 +251,36 @@ class _SecuritySection extends ConsumerWidget {
       if (!status.pinSet)
         ListTile(
           leading: const Icon(Icons.lock_outline),
-          title: const Text('Set up PIN lock'),
+          title: const Text('Set up website PIN lock'),
           subtitle: Text(status.canSetUp
-              ? 'Ask for a PIN before anyone can use Resonance'
+              ? 'Ask for a PIN before the website can be used. The desktop app never asks.'
               : 'Can only be set up on the computer running Resonance'),
           enabled: status.canSetUp,
           onTap: () => _setUp(context, ref),
         )
       else ...[
-        ListTile(
-          leading: const Icon(Icons.lock),
-          title: const Text('Lock now'),
-          subtitle: const Text('PIN lock is on. Also locks itself after 12 hours unused.'),
-          onTap: () => runAction(context, () => ref.read(lockProvider.notifier).lock()),
-        ),
+        if (status.desktopApp)
+          const ListTile(
+            leading: Icon(Icons.lock),
+            title: Text('Website PIN lock is on'),
+            subtitle: Text('Browsers must enter the PIN. This desktop app is never locked.'),
+          )
+        else
+          ListTile(
+            leading: const Icon(Icons.lock),
+            title: const Text('Lock now'),
+            subtitle: const Text('Website PIN lock is on. Also locks itself after 12 hours unused.'),
+            onTap: () => runAction(context, () => ref.read(lockProvider.notifier).lock()),
+          ),
         ListTile(
           leading: const Icon(Icons.password),
-          title: const Text('Change PIN'),
+          title: const Text('Change website PIN'),
           onTap: () => _change(context, ref),
         ),
         if (status.isLocal)
           ListTile(
             leading: const Icon(Icons.lock_open),
-            title: const Text('Turn off PIN lock'),
+            title: const Text('Turn off website PIN lock'),
             onTap: () => _remove(context, ref),
           ),
       ],
@@ -281,7 +289,7 @@ class _SecuritySection extends ConsumerWidget {
         value: networkOn,
         title: const Text('Open on my home network'),
         subtitle: Text(!status.pinSet
-            ? 'Set up a PIN first. Other devices could use Resonance without one.'
+            ? 'Set up a website PIN first. Other devices could use Resonance without one.'
             : networkOn
                 ? 'Other devices on your Wi-Fi can open ${address ?? 'this computer\'s address'} and unlock '
                     'it with your PIN. Audio is still processed only on this computer. '

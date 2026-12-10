@@ -17,10 +17,12 @@ http.Response _json(Object body, [int status = 200]) =>
 
 /// A backend with a PIN set: only requests carrying the session token are let in.
 MockClient lockedBackend({required List<String> attempts}) => MockClient((request) async {
-      final unlocked = request.headers['Authorization'] == 'Bearer session-1';
+      final desktop = request.headers['Authorization'] == 'Bearer desktop-key';
+      final unlocked = desktop || request.headers['Authorization'] == 'Bearer session-1';
       switch (request.url.path) {
         case '/auth/status':
-          return _json({'pin_set': true, 'unlocked': unlocked, 'retry_after': 0, 'is_local': true});
+          return _json(
+              {'pin_set': true, 'unlocked': unlocked, 'retry_after': 0, 'is_local': true, 'desktop_app': desktop});
         case '/auth/unlock':
           final pin = (jsonDecode(request.body) as Map)['pin'] as String;
           attempts.add(pin);
@@ -35,6 +37,11 @@ MockClient lockedBackend({required List<String> attempts}) => MockClient((reques
     });
 
 void main() {
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({'backend_url': 'http://192.168.1.20:8090'});
+    _prefs = await SharedPreferences.getInstance();
+  });
+
   testWidgets('a locked backend shows the PIN screen until the right PIN is entered', (tester) async {
     SharedPreferences.setMockInitialValues({'disclaimer_accepted': true});
     final prefs = await SharedPreferences.getInstance();
@@ -80,4 +87,34 @@ void main() {
     await tester.enterText(find.byType(TextField), '12ab34');
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '1234');
   });
+
+  testWidgets('the desktop app opens without the PIN (the lock is for the website)', (tester) async {
+    SharedPreferences.setMockInitialValues({'disclaimer_accepted': true, 'backend_url': 'http://127.0.0.1:8090'});
+    final prefs = await SharedPreferences.getInstance();
+    final attempts = <String>[];
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        prefsProvider.overrideWithValue(prefs),
+        appKeyProvider.overrideWithValue('desktop-key'),
+        httpClientProvider.overrideWithValue(lockedBackend(attempts: attempts)),
+        playerProvider.overrideWith(FakePlayerController.new),
+      ],
+      child: const ResonanceApp(),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Resonance is locked'), findsNothing);
+    expect(find.text('Good evening'), findsOneWidget);
+    expect(attempts, isEmpty);
+  });
+
+  test('the app key is never sent to a backend on another machine', () {
+    final container = ProviderContainer(overrides: [
+      prefsProvider.overrideWithValue(_prefs!),
+      appKeyProvider.overrideWithValue('desktop-key'),
+    ]);
+    addTearDown(container.dispose);
+    expect(container.read(apiProvider).token, isNot('desktop-key'));
+  });
 }
+
+SharedPreferences? _prefs;

@@ -245,6 +245,7 @@ class AuthStatus {
     this.retryAfter = 0,
     this.canSetUp = false,
     this.isLocal = true,
+    this.desktopApp = false,
     this.networkAccess = false,
     this.lanAddresses = const [],
   });
@@ -255,6 +256,7 @@ class AuthStatus {
         retryAfter: (json['retry_after'] as num? ?? 0).toInt(),
         canSetUp: json['can_set_up'] as bool? ?? false,
         isLocal: json['is_local'] as bool? ?? true,
+        desktopApp: json['desktop_app'] as bool? ?? false,
         networkAccess: json['network_access'] as bool? ?? false,
         lanAddresses: (json['lan_addresses'] as List<Object?>? ?? []).whereType<String>().toList(),
       );
@@ -267,6 +269,9 @@ class AuthStatus {
   final int retryAfter;
   final bool canSetUp;
   final bool isLocal;
+
+  /// This is the desktop app on the backend's computer, which the website's PIN doesn't lock.
+  final bool desktopApp;
   final bool networkAccess;
   final List<String> lanAddresses;
 

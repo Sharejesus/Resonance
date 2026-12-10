@@ -43,6 +43,7 @@ def configure_logging() -> None:
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     configure_logging()
     init_db()
+    auth_service.ensure_app_key()
     if not yt_dlp_service.ffmpeg_available():
         log.warning("ffmpeg not found: downloads keep their source format instead of MP3 320")
     log.info("Resonance backend ready; data in %s", get_paths().root)
@@ -73,8 +74,9 @@ async def gate(request: Request, call_next: Callable[[Request], Awaitable[Respon
 
     - Other devices on the network only get in when the user turned on network access
       and a PIN is set (or the legacy RESONANCE_TOKEN is configured).
-    - With a PIN set, every API call needs an unlocked session. The web app's own files and
-      the /auth endpoints stay open: the app has to load before it can ask for the PIN.
+    - With a PIN set, every API call from the website needs an unlocked session. The
+      desktop app on this computer is let through by its app key instead. The web app's own
+      files and the /auth endpoints stay open: it has to load before it can ask for the PIN.
     """
     path = request.url.path
     pin_set = auth_service.pin_is_set()
@@ -88,6 +90,9 @@ async def gate(request: Request, call_next: Callable[[Request], Awaitable[Respon
         return await call_next(request)
     token = auth.request_token(request)
     if API_TOKEN and hmac.compare_digest(token, API_TOKEN):
+        return await call_next(request)
+    if auth.is_local(request) and auth_service.is_app_key(token):
+        # The desktop app on this computer: the PIN lock is for the website only.
         return await call_next(request)
     if pin_set:
         with session_scope() as session:

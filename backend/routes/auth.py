@@ -1,4 +1,4 @@
-"""PIN lock: set up, unlock, lock, and change the PIN (see services/auth_service.py)."""
+"""Website PIN lock: set up, unlock, lock, and change the PIN (see services/auth_service.py)."""
 
 from __future__ import annotations
 
@@ -73,13 +73,16 @@ def lan_addresses() -> list[str]:
 @router.get("/status")
 def status(request: Request, session: Session = Depends(get_session)) -> dict[str, object]:
     state = auth.status()
-    unlocked = not state.pin_set or auth.session_valid(session, request_token(request))
+    token = request_token(request)
+    desktop_app = is_local(request) and auth.is_app_key(token)
+    unlocked = not state.pin_set or desktop_app or auth.session_valid(session, token)
     out: dict[str, object] = {
         "pin_set": state.pin_set,
         "unlocked": unlocked,
         "retry_after": state.retry_after,
         "can_set_up": not state.pin_set and is_local(request),
         "is_local": is_local(request),
+        "desktop_app": desktop_app,
     }
     if unlocked:
         settings = load_settings()
