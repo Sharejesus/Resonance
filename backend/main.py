@@ -17,10 +17,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from config import get_paths
-from database import init_db
-from routes import browse, cache, downloads, library, playback, recommendations, settings
-from services import yt_dlp_service
+from config import get_paths, load_settings
+from database import init_db, session_scope
+from routes import auth, browse, cache, downloads, library, playback, recommendations, settings
+from services import auth_service, yt_dlp_service
 from services.parent_watch import watch_parent
 
 log = logging.getLogger("resonance")
@@ -68,16 +68,33 @@ API_PREFIXES = tuple(module.router.prefix for module in ROUTERS)
 
 
 @app.middleware("http")
-async def require_token(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
-    """Optional shared secret for when the backend listens on the LAN (e.g. for a phone).
+async def gate(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    """Who may use this backend.
 
-    Only the API is protected; the web app's static files must load before it can ask for the token."""
+    - Other devices on the network only get in when the user turned on network access
+      and a PIN is set (or the legacy RESONANCE_TOKEN is configured).
+    - With a PIN set, every API call needs an unlocked session. The web app's own files and
+      the /auth endpoints stay open: the app has to load before it can ask for the PIN.
+    """
     path = request.url.path
-    if not API_TOKEN or request.method == "OPTIONS" or path == "/health" or not path.startswith(API_PREFIXES):
+    pin_set = auth_service.pin_is_set()
+    if not auth.is_local(request):
+        network_ok = pin_set and bool(load_settings().get("network_access"))
+        if not (network_ok or API_TOKEN):
+            return JSONResponse(
+                {"detail": "This Resonance only accepts connections from its own computer."}, status_code=403
+            )
+    if request.method == "OPTIONS" or path == "/health" or not path.startswith(API_PREFIXES):
         return await call_next(request)
-    supplied = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
-    supplied = supplied or request.query_params.get("token", "")
-    if not hmac.compare_digest(supplied, API_TOKEN):
+    token = auth.request_token(request)
+    if API_TOKEN and hmac.compare_digest(token, API_TOKEN):
+        return await call_next(request)
+    if pin_set:
+        with session_scope() as session:
+            unlocked = auth_service.session_valid(session, token)
+        if not unlocked:
+            return JSONResponse({"detail": "Resonance is locked.", "locked": True}, status_code=401)
+    elif API_TOKEN:
         return JSONResponse({"detail": "Unauthorized"}, status_code=401)
     return await call_next(request)
 
@@ -95,6 +112,7 @@ def health() -> dict[str, object]:
 
 for module in ROUTERS:
     app.include_router(module.router)
+app.include_router(auth.router)
 
 
 def web_dir() -> Path | None:

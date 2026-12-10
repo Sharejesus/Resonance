@@ -8,6 +8,7 @@ import '../../providers/library_providers.dart';
 import '../../widgets/common.dart';
 import '../../widgets/track_actions.dart';
 import '../library/downloads_screen.dart';
+import '../lock/lock_screen.dart';
 
 const disclaimerText =
     'Resonance is a personal-use player. You are responsible for ensuring you have the right to access the content you play.';
@@ -67,6 +68,7 @@ class SettingsScreen extends ConsumerWidget {
           subtitle: Text(backend.url),
           onTap: () => _editBackend(context, ref),
         ),
+        const _SecuritySection(),
         AsyncView(
           value: settings,
           onRetry: () => ref.invalidate(serverSettingsProvider),
@@ -185,6 +187,108 @@ class _ServerSettings extends StatelessWidget {
           if (value != null) onChange({'cookies_from_browser': value});
         },
         onLongPress: () => onChange({'cookies_from_browser': '', 'cookies_file': ''}),
+      ),
+    ]);
+  }
+}
+
+/// PIN lock and home-network access.
+class _SecuritySection extends ConsumerWidget {
+  const _SecuritySection();
+
+  Future<void> _setUp(BuildContext context, WidgetRef ref) async {
+    final pin = await askForPin(
+      context,
+      title: 'Set up a PIN',
+      confirm: true,
+      message: 'Resonance will ask for this PIN every time it opens. $pinRule',
+    );
+    if (pin == null || !context.mounted) return;
+    await runAction(context, () => ref.read(lockProvider.notifier).setUp(pin), success: 'PIN lock is on');
+  }
+
+  Future<void> _change(BuildContext context, WidgetRef ref) async {
+    final current = await askForPin(context, title: 'Change PIN', label: 'Current PIN');
+    if (current == null || !context.mounted) return;
+    final next = await askForPin(context, title: 'Change PIN', label: 'New PIN', confirm: true, message: pinRule);
+    if (next == null || !context.mounted) return;
+    await runAction(
+      context,
+      () => ref.read(lockProvider.notifier).changePin(current, next),
+      success: 'PIN changed. Other devices have to unlock again.',
+    );
+  }
+
+  Future<void> _remove(BuildContext context, WidgetRef ref) async {
+    final pin = await askForPin(
+      context,
+      title: 'Turn off PIN lock',
+      message: 'Anyone using this computer can then open Resonance, and network access is turned off.',
+    );
+    if (pin == null || !context.mounted) return;
+    await runAction(context, () async {
+      await ref.read(lockProvider.notifier).removePin(pin);
+      ref.invalidate(serverSettingsProvider);
+    }, success: 'PIN lock is off');
+  }
+
+  Future<void> _network(BuildContext context, WidgetRef ref, bool on) => runAction(context, () async {
+        await ref.read(apiProvider).updateSettings({'network_access': on});
+        ref.invalidate(serverSettingsProvider);
+        ref.invalidate(lockProvider);
+      }, success: on ? 'Restart Resonance to open it to your network' : 'Restart Resonance to close it to your network');
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(lockProvider).value;
+    final settings = ref.watch(serverSettingsProvider).value;
+    if (status == null) return const SizedBox.shrink();
+    final address = status.lanAddresses.isEmpty ? null : 'http://${status.lanAddresses.first}:8090';
+    final networkOn = settings?.networkAccess ?? false;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SectionHeader(title: 'Security'),
+      if (!status.pinSet)
+        ListTile(
+          leading: const Icon(Icons.lock_outline),
+          title: const Text('Set up PIN lock'),
+          subtitle: Text(status.canSetUp
+              ? 'Ask for a PIN before anyone can use Resonance'
+              : 'Can only be set up on the computer running Resonance'),
+          enabled: status.canSetUp,
+          onTap: () => _setUp(context, ref),
+        )
+      else ...[
+        ListTile(
+          leading: const Icon(Icons.lock),
+          title: const Text('Lock now'),
+          subtitle: const Text('PIN lock is on. Also locks itself after 12 hours unused.'),
+          onTap: () => runAction(context, () => ref.read(lockProvider.notifier).lock()),
+        ),
+        ListTile(
+          leading: const Icon(Icons.password),
+          title: const Text('Change PIN'),
+          onTap: () => _change(context, ref),
+        ),
+        if (status.isLocal)
+          ListTile(
+            leading: const Icon(Icons.lock_open),
+            title: const Text('Turn off PIN lock'),
+            onTap: () => _remove(context, ref),
+          ),
+      ],
+      SwitchListTile(
+        secondary: const Icon(Icons.wifi),
+        value: networkOn,
+        title: const Text('Open on my home network'),
+        subtitle: Text(!status.pinSet
+            ? 'Set up a PIN first. Other devices could use Resonance without one.'
+            : networkOn
+                ? 'Other devices on your Wi-Fi can open ${address ?? 'this computer\'s address'} and unlock '
+                    'it with your PIN. Audio is still processed only on this computer. '
+                    'Takes effect next time Resonance starts.'
+                : 'Let your phone or other computers on your Wi-Fi open the website. Everything still runs on '
+                    'this computer.'),
+        onChanged: status.pinSet && settings != null && status.isLocal ? (v) => _network(context, ref, v) : null,
       ),
     ]);
   }

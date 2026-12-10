@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/collections.dart';
 import '../services/api_client.dart';
 import '../services/audio_handler.dart';
 
@@ -54,10 +56,74 @@ class BackendConfigNotifier extends Notifier<BackendConfig> {
 
 final backendConfigProvider = NotifierProvider<BackendConfigNotifier, BackendConfig>(BackendConfigNotifier.new);
 
+/// Session from the PIN lock. Kept in memory only, so the app asks for the PIN on every launch.
+class SessionTokenNotifier extends Notifier<String> {
+  @override
+  String build() => '';
+
+  void set(String token) => state = token;
+}
+
+final sessionTokenProvider = NotifierProvider<SessionTokenNotifier, String>(SessionTokenNotifier.new);
+
+/// HTTP client for the API; tests swap in a fake backend here.
+final httpClientProvider = Provider<http.Client?>((ref) => null);
+
 final apiProvider = Provider<ApiClient>((ref) {
   final config = ref.watch(backendConfigProvider);
-  return ApiClient(baseUrl: config.url, token: config.token);
+  // A new session rebuilds the client, so every screen that failed while locked reloads.
+  final session = ref.watch(sessionTokenProvider);
+  return ApiClient(
+    baseUrl: config.url,
+    token: session.isNotEmpty ? session : config.token,
+    onLocked: () => ref.read(lockProvider.notifier).markLocked(),
+    client: ref.watch(httpClientProvider),
+  );
 });
+
+/// The backend's PIN lock state; the app shows the PIN screen while it is locked.
+class LockNotifier extends AsyncNotifier<AuthStatus> {
+  @override
+  Future<AuthStatus> build() => ref.watch(apiProvider).authStatus();
+
+  ApiClient get _api => ref.read(apiProvider);
+
+  void _open(String token) {
+    if (token == ref.read(sessionTokenProvider)) {
+      ref.invalidateSelf();
+    } else {
+      ref.read(sessionTokenProvider.notifier).set(token);
+    }
+  }
+
+  Future<void> unlock(String pin) async => _open(await _api.unlock(pin));
+
+  Future<void> setUp(String pin) async => _open(await _api.setUpPin(pin));
+
+  Future<void> changePin(String current, String newPin) async => _open(await _api.changePin(current, newPin));
+
+  Future<void> removePin(String pin) async {
+    await _api.removePin(pin);
+    _open('');
+  }
+
+  Future<void> lock() async {
+    try {
+      await _api.lock();
+    } finally {
+      _open('');
+    }
+  }
+
+  /// The backend rejected a request as locked: drop the session and ask for the PIN.
+  void markLocked() {
+    final current = state.value;
+    if (current != null && current.locked) return;
+    _open('');
+  }
+}
+
+final lockProvider = AsyncNotifierProvider<LockNotifier, AuthStatus>(LockNotifier.new);
 
 class DisclaimerNotifier extends Notifier<bool> {
   static const _key = 'disclaimer_accepted';

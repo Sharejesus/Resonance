@@ -8,7 +8,7 @@ import zipfile
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -17,6 +17,7 @@ from config import get_paths, load_settings, save_settings
 from database import get_session
 from models.db import PlayEvent, Podcast, Track
 from models.schemas import SettingsIn
+from services import auth_service
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
@@ -28,6 +29,8 @@ def get_settings() -> dict[str, Any]:
 
 @router.put("")
 def update_settings(body: SettingsIn) -> dict[str, Any]:
+    if body.network_access and not auth_service.pin_is_set():
+        raise HTTPException(409, "Set a PIN before opening Resonance to other devices.")
     return save_settings(body.model_dump(exclude_none=True))
 
 

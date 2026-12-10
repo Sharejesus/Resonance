@@ -18,10 +18,17 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  ApiClient({required this.baseUrl, this.token = '', http.Client? client}) : _client = client ?? http.Client();
+  ApiClient({required this.baseUrl, this.token = '', this.onLocked, http.Client? client})
+      : _client = client ?? http.Client();
 
   final String baseUrl;
+
+  /// Session token from the PIN lock (or the legacy RESONANCE_TOKEN). The web app also
+  /// carries the session in an HttpOnly cookie, which the browser sends by itself.
   final String token;
+
+  /// Called when the backend answers "locked" (e.g. the session idled out).
+  final void Function()? onLocked;
   final http.Client _client;
 
   Map<String, String> get authHeaders => token.isEmpty ? const {} : {'Authorization': 'Bearer $token'};
@@ -59,6 +66,7 @@ class ApiClient {
       try {
         final decoded = jsonDecode(text);
         if (decoded is Map && decoded['detail'] is String) message = decoded['detail'] as String;
+        if (response.statusCode == 401 && decoded is Map && decoded['locked'] == true) onLocked?.call();
       } on FormatException {
         // Non-JSON error body: keep the generic message.
       }
@@ -194,4 +202,28 @@ class ApiClient {
 
   Future<ServerSettings> updateSettings(Map<String, Object?> changes) async =>
       ServerSettings.fromJson(await _json('PUT', '/settings', body: changes));
+
+  // PIN lock -----------------------------------------------------------------
+
+  Future<AuthStatus> authStatus() async {
+    try {
+      return AuthStatus.fromJson(await _json('GET', '/auth/status', timeout: const Duration(seconds: 10)));
+    } on ApiException catch (e) {
+      // An older backend has no lock; anything else (unreachable) is shown by the screens.
+      if (e.statusCode == 404) return AuthStatus.open;
+      rethrow;
+    }
+  }
+
+  /// Each of these returns the new session token.
+  Future<String> setUpPin(String pin) async => (await _json('POST', '/auth/setup', body: {'pin': pin}))['token']! as String;
+
+  Future<String> unlock(String pin) async => (await _json('POST', '/auth/unlock', body: {'pin': pin}))['token']! as String;
+
+  Future<String> changePin(String current, String newPin) async =>
+      (await _json('POST', '/auth/pin', body: {'current': current, 'new': newPin}))['token']! as String;
+
+  Future<void> removePin(String pin) => _send('POST', '/auth/pin/remove', body: {'pin': pin});
+
+  Future<void> lock() => _send('POST', '/auth/lock');
 }
