@@ -80,12 +80,16 @@ computer's backend.
   desktop app is open. On Linux you can also run the backend alone:
   `/opt/resonance/backend/resonance-backend`. From source: `cd frontend && flutter build
   web`, then start the backend as above.
-- **PIN lock:** Settings › Security › Set up PIN lock (6–12 digits). From then on the
-  website, the desktop app and the API all ask for the PIN.
+- **Website PIN lock:** Settings › Security › Set up website PIN lock (6–12 digits). From
+  then on the website, in any browser, asks for the PIN, and the API refuses requests
+  without an unlocked session.
+  - The desktop app on the same computer never asks. It sends the key in
+    `.resonance/app.key`, an owner-only file that web pages can't read. The backend
+    accepts that key only from this computer, never from the network.
   - A PIN can only be set up, or turned off, on the computer running Resonance.
   - The PIN is stored only as a salted scrypt hash in `.resonance/auth.json`.
-  - Browsers forget the unlock when they close, and the desktop app when it quits. Both
-    lock themselves after 12 hours unused, and Settings › Security › Lock now locks at once.
+  - Browsers forget the unlock when they close. An unlocked website also locks itself
+    after 12 hours unused, and Settings › Security › Lock now locks it at once.
   - After 5 wrong PINs in a row, each further try must wait twice as long as the last,
     up to an hour. This counts all devices together and survives restarts.
   - Changing the PIN signs out every other device.

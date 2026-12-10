@@ -56,7 +56,7 @@ class BackendConfigNotifier extends Notifier<BackendConfig> {
 
 final backendConfigProvider = NotifierProvider<BackendConfigNotifier, BackendConfig>(BackendConfigNotifier.new);
 
-/// Session from the PIN lock. Kept in memory only, so the app asks for the PIN on every launch.
+/// Session from the website's PIN lock. Kept in memory only.
 class SessionTokenNotifier extends Notifier<String> {
   @override
   String build() => '';
@@ -66,6 +66,10 @@ class SessionTokenNotifier extends Notifier<String> {
 
 final sessionTokenProvider = NotifierProvider<SessionTokenNotifier, String>(SessionTokenNotifier.new);
 
+/// Desktop app key (see BackendLauncher.localAppKey): the PIN lock is for the website only,
+/// so the desktop app on the backend's own computer is let in with this instead.
+final appKeyProvider = Provider<String>((ref) => '');
+
 /// HTTP client for the API; tests swap in a fake backend here.
 final httpClientProvider = Provider<http.Client?>((ref) => null);
 
@@ -73,9 +77,12 @@ final apiProvider = Provider<ApiClient>((ref) {
   final config = ref.watch(backendConfigProvider);
   // A new session rebuilds the client, so every screen that failed while locked reloads.
   final session = ref.watch(sessionTokenProvider);
+  // Only ever send the app key to the backend on this computer.
+  final local = const {'127.0.0.1', 'localhost', '::1'}.contains(Uri.tryParse(config.url)?.host);
+  final appKey = local ? ref.watch(appKeyProvider) : '';
   return ApiClient(
     baseUrl: config.url,
-    token: session.isNotEmpty ? session : config.token,
+    token: session.isNotEmpty ? session : (appKey.isNotEmpty ? appKey : config.token),
     onLocked: () => ref.read(lockProvider.notifier).markLocked(),
     client: ref.watch(httpClientProvider),
   );
