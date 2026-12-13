@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from config import get_paths
 from models.schemas import PlaylistOut, PlaylistSummary
+from services.search_rank import track_key
 from services.storage_service import ensure_code, safe_name, track_for_code, track_out, write_sources_file
 
 log = logging.getLogger("resonance.playlists")
@@ -20,6 +21,36 @@ _lock = threading.Lock()
 
 class PlaylistError(Exception):
     pass
+
+
+class AlreadyInPlaylist(PlaylistError):
+    pass
+
+
+def _without_duplicates(session: Session, codes: list[str]) -> list[str]:
+    """Keeps the first entry of each song: another copy of it (the catalog's, a video...)
+    or the same code twice is dropped. Codes of unknown tracks are kept as they are."""
+    seen: set[tuple[str, str]] = set()
+    kept: list[str] = []
+    for code in codes:
+        track = track_for_code(session, code)
+        key = track_key(track) if track is not None else ("code", code)
+        if key not in seen:
+            seen.add(key)
+            kept.append(code)
+    return kept
+
+
+def _tidy(session: Session, name: str) -> dict[str, Any]:
+    """Reads a playlist, removing duplicates saved before playlists skipped them."""
+    with _lock:
+        data = _read(name)
+        kept = _without_duplicates(session, data["tracks"])
+        if kept != data["tracks"]:
+            log.info("removed %d duplicate(s) from playlist %s", len(data["tracks"]) - len(kept), name)
+            data["tracks"] = kept
+            _write(data)
+        return data
 
 
 def _path(name: str) -> Path:
@@ -55,6 +86,10 @@ def list_playlists(session: Session) -> list[PlaylistSummary]:
         except ValueError:
             log.warning("skipping unreadable playlist %s", path.name)
             continue
+        try:
+            data = _tidy(session, data.get("name", path.stem))
+        except PlaylistError:
+            pass
         codes = data.get("tracks") or []
         art: list[str] = []
         for code in codes:
@@ -84,7 +119,7 @@ def create_playlist(name: str, kind: str) -> dict[str, Any]:
 
 
 def get_playlist(session: Session, name: str) -> PlaylistOut:
-    data = _read(name)
+    data = _tidy(session, name)
     tracks, missing = [], []
     for code in data["tracks"]:
         track = track_for_code(session, code)
@@ -96,11 +131,13 @@ def get_playlist(session: Session, name: str) -> PlaylistOut:
 
 
 def add_track(session: Session, name: str, track_id: str) -> str:
+    """Raises AlreadyInPlaylist if the song (or another copy of it) is already there."""
     code = ensure_code(session, track_id)
     with _lock:
         data = _read(name)
-        if code not in data["tracks"]:
-            data["tracks"].append(code)
+        if _without_duplicates(session, [*data["tracks"], code]) == data["tracks"]:
+            raise AlreadyInPlaylist(f"This song is already in {data['name']}")
+        data["tracks"].append(code)
         _write(data)
     session.flush()
     write_sources_file(session)

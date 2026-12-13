@@ -83,3 +83,32 @@ def test_keys() -> None:
     assert search_rank.track_key(CATALOG) == search_rank.track_key(VIDEO)
     episode = {"id": "ep:1", "kind": "episode", "title": "Instant Crush", "artist": "Daft Punk"}
     assert search_rank.track_key(episode) != search_rank.track_key(CATALOG)
+
+
+def test_playlists_skip_copies_of_songs_already_in_them(client) -> None:
+    _add(CATALOG, VIDEO, OTHER)
+    client.post("/library/playlists", json={"name": "Mix", "type": "music"})
+    assert client.post("/library/playlists/Mix/tracks", json={"track_id": "dz:1"}).status_code == 200
+    again = client.post("/library/playlists/Mix/tracks", json={"track_id": "yt:1"})
+    assert again.status_code == 409 and again.json()["detail"] == "This song is already in Mix"
+    assert client.post("/library/playlists/Mix/tracks", json={"track_id": "dz:1"}).status_code == 409
+    assert client.post("/library/playlists/Mix/tracks", json={"track_id": "dz:2"}).status_code == 200
+    assert [t["id"] for t in client.get("/library/playlists/Mix").json()["tracks"]] == ["dz:1", "dz:2"]
+
+
+def test_duplicates_saved_earlier_are_removed(client) -> None:
+    import json
+
+    from config import get_paths
+    from services.storage_service import ensure_code
+
+    _add(CATALOG, VIDEO, OTHER)
+    with session_scope() as session:
+        codes = [ensure_code(session, i) for i in ("dz:1", "dz:2", "yt:1", "dz:2")]
+    path = get_paths().playlists / "Old.json"
+    path.write_text(json.dumps({"name": "Old", "type": "music", "tracks": [*codes, "RSN-GONE0"]}))
+    summary = next(p for p in client.get("/library/playlists").json() if p["name"] == "Old")
+    assert summary["track_count"] == 3
+    body = client.get("/library/playlists/Old").json()
+    assert [t["id"] for t in body["tracks"]] == ["dz:1", "dz:2"] and body["missing_codes"] == ["RSN-GONE0"]
+    assert json.loads(path.read_text())["tracks"] == [codes[0], codes[1], "RSN-GONE0"]

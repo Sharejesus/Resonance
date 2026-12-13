@@ -83,6 +83,8 @@ def add(name: str, body: PlaylistAddIn, session: Session = Depends(get_session))
     try:
         playlist_service.add_track(session, name, body.track_id)
         return playlist_service.get_playlist(session, name)
+    except playlist_service.AlreadyInPlaylist as exc:
+        raise HTTPException(409, str(exc)) from exc
     except PlaylistError as exc:
         raise _err(exc) from exc
 

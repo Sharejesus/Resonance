@@ -68,8 +68,9 @@ Optional environment variables for the backend:
   SoundCloud upload) counts as one song everywhere: search, history, Recently played, stats
   (plays of every copy add up), mixes and For You, song radio and Autoplay (which also skip
   songs already in the queue), artist pages and Liked Songs (liking or unliking one copy
-  applies to all). Live versions, remixes and covers stay separate songs. Playlists keep
-  exactly what you added.
+  applies to all). Live versions, remixes and covers stay separate songs. Playlists skip a song
+  that's already in them (any copy) and say so; duplicates saved by older versions are
+  removed when the playlist is opened.
 - **Lyrics:** synced, auto-scrolling lyrics (tap a line to jump there) from the free
   LRCLIB service, cached locally. Plain lyrics when no synced version exists.
 - **Song and artist radio, and autoplay:** start a radio from any song or artist; when the
