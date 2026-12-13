@@ -84,6 +84,8 @@ Optional environment variables for the backend:
 - **Player extras:** sleep timer (minutes or end of track), playback speed (separate for
   podcasts), podcast resume where you left off, ±15/30 s skips for episodes, and the app
   reopens your last queue and position.
+- **Add to playlist from the player:** a button next to the heart in the player bar, the
+  mini player and the full-screen player.
 - **Private session:** listen without adding to your history or recommendations.
 - **Library:** playlists, liked songs, downloads and followed podcasts, sorted and filtered,
   as a list or a grid. Playlists can be reordered by dragging.

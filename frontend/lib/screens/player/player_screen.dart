@@ -191,6 +191,7 @@ class _NowPlaying extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  AddToPlaylistButton(track: track, size: 30),
                   LikeButton(track: track, size: 30),
                 ],
               ),
@@ -376,6 +377,23 @@ class LyricsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Opens the playlist picker for [track] (with "New playlist"); a song already in the
+/// chosen playlist isn't added twice.
+class AddToPlaylistButton extends ConsumerWidget {
+  const AddToPlaylistButton({super.key, required this.track, this.size = 24});
+
+  final Track track;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+    tooltip: 'Add to playlist',
+    iconSize: size,
+    icon: const Icon(Icons.playlist_add),
+    onPressed: () => showAddToPlaylist(context, ref, track),
+  );
 }
 
 class LikeButton extends ConsumerWidget {

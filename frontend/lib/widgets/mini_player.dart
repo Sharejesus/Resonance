@@ -65,6 +65,7 @@ class MiniPlayer extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    AddToPlaylistButton(track: track),
                     LikeButton(track: track),
                     state.loading
                         ? const Padding(
