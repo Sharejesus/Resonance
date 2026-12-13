@@ -39,7 +39,7 @@ Architecture: amd64
 Maintainer: Resonance <noreply@localhost>
 Installed-Size: $SIZE_KB
 Depends: libgtk-3-0t64 | libgtk-3-0, libmpv2, libc6 (>= 2.39)
-Recommends: ffmpeg
+Recommends: ffmpeg, xdg-utils
 Description: Personal music & podcast player
  Resonance streams music and podcasts for personal use, with downloads,
  playlists and local recommendations. A bundled local backend handles

@@ -132,7 +132,7 @@ cd frontend && flutter analyze && flutter test
   - Anonymous catbox uploads can't be deleted later. If catbox refuses anonymous uploads
     from your network, add your catbox account's userhash in Settings.
 - **Downloads**: `.resonance/downloads/music/{artist}/{title}.mp3` and
-  `.resonance/downloads/podcasts/{show}/{episode}.mp3`.
+  `.resonance/downloads/podcasts/{show}/{episode}.mp3`. Settings › Open downloads folder opens it.
 - **Codes & playlists**: cached, downloaded, or playlisted tracks get an `RSN-XXXXX`
   code recorded in `.resonance/sources.json`. Playlists are
   `.resonance/playlists/{name}.json` lists of codes.

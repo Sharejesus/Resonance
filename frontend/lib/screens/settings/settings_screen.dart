@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,6 +65,20 @@ class SettingsScreen extends ConsumerWidget {
     token.dispose();
   }
 
+  /// Opens the downloads folder in the file manager (it lives in the backend's data folder).
+  Future<void> _openDownloadsFolder(BuildContext context, WidgetRef ref) async {
+    try {
+      final root = (await ref.read(apiProvider).storage()).root;
+      if (root.isEmpty) throw const FileSystemException('unknown data folder');
+      final folder = Directory('$root${Platform.pathSeparator}downloads');
+      await folder.create(recursive: true);
+      final result = await Process.run('xdg-open', [folder.path]);
+      if (result.exitCode != 0) throw ProcessException('xdg-open', [folder.path], '${result.stderr}', result.exitCode);
+    } on Object catch (_) {
+      if (context.mounted) showMessage(context, "Couldn't open the downloads folder (~/.resonance/downloads).");
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(serverSettingsProvider);
@@ -92,6 +108,12 @@ class SettingsScreen extends ConsumerWidget {
             builder: (s) => _ServerSettings(settings: s, onChange: (changes) => _update(context, ref, changes)),
           ),
           const SectionHeader(title: 'Storage'),
+          ListTile(
+            leading: const Icon(Icons.folder_open),
+            title: const Text('Open downloads folder'),
+            subtitle: const Text('Your downloaded songs and podcast episodes'),
+            onTap: () => _openDownloadsFolder(context, ref),
+          ),
           ListTile(
             leading: const Icon(Icons.sd_storage_outlined),
             title: const Text('Manage storage'),
