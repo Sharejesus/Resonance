@@ -231,7 +231,4 @@ class ApiClient {
 
   Future<ServerSettings> updateSettings(Map<String, Object?> changes) async =>
       ServerSettings.fromJson(await _json('PUT', '/settings', body: changes));
-
-  Future<NetworkStatus> networkStatus() async =>
-      NetworkStatus.fromJson(await _json('GET', '/settings/network', timeout: const Duration(seconds: 10)));
 }

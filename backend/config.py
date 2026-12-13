@@ -99,9 +99,6 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     # Optional catbox.moe account hash; uploads are anonymous without it.
     "catbox_userhash": "",
     "check_new_episodes_on_open": True,
-    # Let other devices on the home network open the website (no password: anyone on the
-    # network can use it). Takes effect from the next start (the address is chosen at startup).
-    "network_access": False,
     # Optional yt-dlp authentication for when YouTube asks to "confirm you're not a bot".
     "cookies_file": "",
     "cookies_from_browser": "",

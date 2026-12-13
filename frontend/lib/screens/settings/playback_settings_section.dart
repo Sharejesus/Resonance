@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,7 +14,6 @@ class PlaybackSettingsSection extends ConsumerWidget {
     final s = ref.watch(playbackSettingsProvider);
     void update(PlaybackSettings Function(PlaybackSettings) change) =>
         ref.read(playbackSettingsProvider.notifier).update(change);
-    const browserNote = 'Not available in the browser: works in the desktop app';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -56,16 +54,15 @@ class PlaybackSettingsSection extends ConsumerWidget {
         SwitchListTile(
           secondary: const Icon(Icons.graphic_eq),
           title: const Text('Normalize volume'),
-          subtitle: Text(kIsWeb ? browserNote : 'Set the same loudness level for all songs and podcasts'),
+          subtitle: const Text('Set the same loudness level for all songs and podcasts'),
           value: s.normalize,
-          onChanged: kIsWeb ? null : (v) => update((p) => p.copyWith(normalize: v)),
+          onChanged: (v) => update((p) => p.copyWith(normalize: v)),
         ),
         ListTile(
           leading: const Icon(Icons.equalizer),
           title: const Text('Equalizer'),
-          subtitle: Text(kIsWeb ? browserNote : (s.eqEnabled ? 'On: ${s.eqPresetName}' : 'Off')),
+          subtitle: Text(s.eqEnabled ? 'On: ${s.eqPresetName}' : 'Off'),
           trailing: const Icon(Icons.chevron_right),
-          enabled: !kIsWeb,
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const EqualizerScreen())),
         ),
         ListTile(

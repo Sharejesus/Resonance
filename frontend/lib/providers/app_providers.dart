@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/collections.dart';
 import '../services/api_client.dart';
 import '../services/audio_handler.dart';
 
@@ -15,15 +13,11 @@ final audioHandlerProvider = Provider<ResonanceAudioHandler>(
   (ref) => throw UnimplementedError('audioHandlerProvider not overridden'),
 );
 
-/// Build-time override, e.g. `flutter run -d chrome --dart-define=RESONANCE_API=http://127.0.0.1:8090`.
+/// Build-time override, e.g. `flutter run --dart-define=RESONANCE_API=http://127.0.0.1:8091`.
 const _apiOverride = String.fromEnvironment('RESONANCE_API');
 
 String defaultBackendUrl() {
   if (_apiOverride.isNotEmpty) return _apiOverride;
-  // The installed web app (PWA) is served by the backend itself, so the API is same-origin.
-  if (kIsWeb && Uri.base.hasScheme && Uri.base.scheme.startsWith('http')) return Uri.base.origin;
-  // The Android emulator reaches the host machine's localhost through 10.0.2.2.
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) return 'http://10.0.2.2:8090';
   return 'http://127.0.0.1:8090';
 }
 
@@ -61,9 +55,6 @@ final apiProvider = Provider<ApiClient>((ref) {
   final config = ref.watch(backendConfigProvider);
   return ApiClient(baseUrl: config.url, token: config.token, client: ref.watch(httpClientProvider));
 });
-
-/// Home-network access and this computer's address (`GET /settings/network`).
-final networkStatusProvider = FutureProvider<NetworkStatus>((ref) => ref.watch(apiProvider).networkStatus());
 
 class DisclaimerNotifier extends Notifier<bool> {
   static const _key = 'disclaimer_accepted';

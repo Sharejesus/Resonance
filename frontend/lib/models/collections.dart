@@ -224,7 +224,6 @@ class ServerSettings {
     required this.cacheLimitMb,
     this.catboxEnabled = false,
     this.catboxUserhash = '',
-    this.networkAccess = false,
     required this.checkNewEpisodesOnOpen,
     required this.cookiesFile,
     required this.cookiesFromBrowser,
@@ -236,7 +235,6 @@ class ServerSettings {
     cacheLimitMb: (json['cache_limit_mb'] as num? ?? 2048).toInt(),
     catboxEnabled: json['catbox_enabled'] as bool? ?? false,
     catboxUserhash: json['catbox_userhash'] as String? ?? '',
-    networkAccess: json['network_access'] as bool? ?? false,
     checkNewEpisodesOnOpen: json['check_new_episodes_on_open'] as bool? ?? true,
     cookiesFile: json['cookies_file'] as String? ?? '',
     cookiesFromBrowser: json['cookies_from_browser'] as String? ?? '',
@@ -247,27 +245,9 @@ class ServerSettings {
   final int cacheLimitMb;
   final bool catboxEnabled;
   final String catboxUserhash;
-  final bool networkAccess;
   final bool checkNewEpisodesOnOpen;
   final String cookiesFile;
   final String cookiesFromBrowser;
-}
-
-/// Home-network access (`GET /settings/network`).
-class NetworkStatus {
-  const NetworkStatus({this.networkAccess = false, this.lanAddresses = const [], this.isLocal = true});
-
-  factory NetworkStatus.fromJson(Json json) => NetworkStatus(
-    networkAccess: json['network_access'] as bool? ?? false,
-    lanAddresses: (json['lan_addresses'] as List<Object?>? ?? []).whereType<String>().toList(),
-    isLocal: json['is_local'] as bool? ?? true,
-  );
-
-  final bool networkAccess;
-  final List<String> lanAddresses;
-
-  /// This app runs on the computer that runs the backend.
-  final bool isLocal;
 }
 
 class LyricLine {

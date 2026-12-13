@@ -86,7 +86,6 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: const Text('Press ? anywhere in the desktop app'),
             onTap: () => showShortcuts(context),
           ),
-          const _SecuritySection(),
           AsyncView(
             value: settings,
             onRetry: () => ref.invalidate(serverSettingsProvider),
@@ -230,44 +229,6 @@ class _ServerSettings extends StatelessWidget {
             if (value != null) onChange({'cookies_from_browser': value});
           },
           onLongPress: () => onChange({'cookies_from_browser': '', 'cookies_file': ''}),
-        ),
-      ],
-    );
-  }
-}
-
-/// Home-network access for the website.
-class _SecuritySection extends ConsumerWidget {
-  const _SecuritySection();
-
-  Future<void> _network(BuildContext context, WidgetRef ref, bool on) => runAction(context, () async {
-    await ref.read(apiProvider).updateSettings({'network_access': on});
-    ref.invalidate(serverSettingsProvider);
-    ref.invalidate(networkStatusProvider);
-  }, success: on ? 'Restart Resonance to open it to your network' : 'Restart Resonance to close it to your network');
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(networkStatusProvider).value;
-    if (status == null) return const SizedBox.shrink();
-    final address = status.lanAddresses.isEmpty ? null : 'http://${status.lanAddresses.first}:8090';
-    final networkOn = status.networkAccess;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SectionHeader(title: 'Home network'),
-        SwitchListTile(
-          secondary: const Icon(Icons.wifi),
-          value: networkOn,
-          title: const Text('Open on my home network'),
-          subtitle: Text(
-            networkOn
-                ? 'Other devices on your Wi-Fi can open ${address ?? 'this computer\'s address'}. There is no password, '
-                      'so anyone on your network can use it. Takes effect next time Resonance starts.'
-                : 'Let your phone or other computers on your Wi-Fi open the website. There is no password, so only '
-                      'turn this on for a network you trust. Everything still runs on this computer.',
-          ),
-          onChanged: status.isLocal ? (v) => _network(context, ref, v) : null,
         ),
       ],
     );

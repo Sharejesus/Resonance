@@ -167,24 +167,13 @@ def test_parent_watch_detects_exited_process() -> None:
     assert not process_alive(child.pid)
 
 
-def test_token_protects_api_but_not_web_app_files(client, monkeypatch) -> None:
+def test_token_protects_api(client, monkeypatch) -> None:
     import main
 
     monkeypatch.setattr(main, "API_TOKEN", "s3cret")
-    # The PWA's static files must load before the app can ask for the token.
-    assert client.get("/index.html").status_code != 401
+    assert client.get("/health").status_code == 200
     assert client.get("/browse/search?q=x").status_code == 401
     assert client.get("/library/home").status_code == 401
-
-
-def test_web_dir_is_found_from_env(tmp_path, monkeypatch) -> None:
-    import main
-
-    assert main.web_dir() is None or (main.web_dir() / "index.html").is_file()
-    monkeypatch.setenv("RESONANCE_WEB_DIR", str(tmp_path))
-    assert main.web_dir() is None  # no index.html yet
-    (tmp_path / "index.html").write_text("<html></html>")
-    assert main.web_dir() == tmp_path
 
 
 def test_export_leaves_out_catbox_secrets(client) -> None:
@@ -201,14 +190,10 @@ def test_export_leaves_out_catbox_secrets(client) -> None:
     assert "secret-hash" not in settings and '"catbox_enabled": true' in settings
 
 
-def test_network_visitors_need_network_access_turned_on() -> None:
+def test_other_computers_are_refused() -> None:
     from fastapi.testclient import TestClient
 
-    from config import save_settings
     from main import app
 
     with TestClient(app, client=("192.168.1.20", 50000)) as remote:
         assert remote.get("/library/home").status_code == 403
-        save_settings({"network_access": True})
-        assert remote.get("/library/home").status_code == 200
-        assert remote.get("/settings/network").json()["is_local"] is False

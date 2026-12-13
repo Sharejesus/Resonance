@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import io
 import json
-import socket
 import zipfile
 from datetime import datetime
 from typing import Any
@@ -36,27 +35,6 @@ def get_settings() -> dict[str, Any]:
 @router.put("")
 def update_settings(body: SettingsIn) -> dict[str, Any]:
     return save_settings(body.model_dump(exclude_none=True))
-
-
-@router.get("/network")
-def network(request: Request) -> dict[str, Any]:
-    """Home-network access: whether it is on, and this computer's address for other devices."""
-    return {
-        "network_access": bool(load_settings().get("network_access")),
-        "lan_addresses": lan_addresses(),
-        "is_local": is_local(request),
-    }
-
-
-def lan_addresses() -> list[str]:
-    """Best-effort LAN address of this computer, for showing the website's address."""
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-            # No packet is sent; connecting a UDP socket just picks the outgoing interface.
-            probe.connect(("192.0.2.1", 80))
-            return [probe.getsockname()[0]]
-    except OSError:
-        return []
 
 
 @router.get("/export")

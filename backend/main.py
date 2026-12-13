@@ -6,18 +6,15 @@ import asyncio
 import hmac
 import logging
 import os
-import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from logging.handlers import RotatingFileHandler
-from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 
-from config import get_paths, load_settings
+from config import get_paths
 from database import init_db
 from routes import browse, cache, downloads, library, playback, recommendations, settings
 from services import yt_dlp_service
@@ -51,10 +48,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     watcher.cancel()
 
 
-app = FastAPI(title="Resonance", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Resonance", version="1.1.1", lifespan=lifespan)
 
-# Only local front-ends (Flutter web dev server, desktop webviews) may call the API from a
-# browser; any other website must not be able to drive a localhost service.
+# No website may drive this localhost service from a browser (only local origins pass CORS).
 app.add_middleware(
     CORSMiddleware,
     allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$",
@@ -74,13 +70,10 @@ def request_token(request: Request) -> str:
 
 @app.middleware("http")
 async def gate(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
-    """Who may use this backend.
-
-    Other devices on the network only get in when the user turned on network access (or the
-    legacy RESONANCE_TOKEN is configured, in which case every API call needs that token).
-    """
+    """Who may use this backend: only this computer, unless RESONANCE_TOKEN is configured,
+    in which case every API call (from anywhere) needs that token."""
     path = request.url.path
-    if not settings.is_local(request) and not (load_settings().get("network_access") or API_TOKEN):
+    if not settings.is_local(request) and not API_TOKEN:
         return JSONResponse(
             {"detail": "This Resonance only accepts connections from its own computer."}, status_code=403
         )
@@ -103,19 +96,3 @@ def health() -> dict[str, object]:
 
 for module in ROUTERS:
     app.include_router(module.router)
-
-
-def web_dir() -> Path | None:
-    """The built Flutter web app (PWA), if present: served at / next to the API."""
-    if os.environ.get("RESONANCE_WEB_DIR"):
-        candidates = [Path(os.environ["RESONANCE_WEB_DIR"])]
-    elif getattr(sys, "frozen", False):
-        candidates = [Path(sys.executable).parent / "web"]
-    else:
-        candidates = [Path(__file__).resolve().parent.parent / "frontend" / "build" / "web"]
-    return next((c for c in candidates if (c / "index.html").is_file()), None)
-
-
-# Mounted last so every API route above takes precedence over the static files.
-if (WEB_DIR := web_dir()) is not None:
-    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

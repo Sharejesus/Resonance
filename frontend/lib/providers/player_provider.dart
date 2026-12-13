@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:audio_service/audio_service.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart' show Media, NativePlayer, Player;
 
@@ -476,11 +475,10 @@ class PlayerController extends Notifier<PlayerViewState> {
     if (prevSpeed != speed) await _player.setRate(speed);
     if (prev == null || prev.audioFilter != next.audioFilter) {
       final platform = _player.platform;
-      // Equalizer and loudness levelling run in mpv, so not in the browser.
-      if (!kIsWeb && platform is NativePlayer) {
+      // Equalizer and loudness levelling run as mpv audio filters.
+      if (platform is NativePlayer) {
         try {
-          // Called dynamically: the browser build's stub NativePlayer has no setProperty.
-          await (platform as dynamic).setProperty('af', next.audioFilter);
+          await platform.setProperty('af', next.audioFilter);
         } on Object {
           // An audio filter must never stop playback.
         }

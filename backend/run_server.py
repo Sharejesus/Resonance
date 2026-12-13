@@ -31,14 +31,8 @@ def main() -> None:
 
 
 def _listen_host() -> str:
-    """Loopback unless the user turned on network access."""
-    if os.environ.get("RESONANCE_HOST"):
-        return os.environ["RESONANCE_HOST"]
-    from config import load_settings
-
-    if load_settings().get("network_access"):
-        return "0.0.0.0"
-    return "127.0.0.1"
+    """Loopback only: the desktop app on this computer is the only client."""
+    return os.environ.get("RESONANCE_HOST", "127.0.0.1")
 
 
 if __name__ == "__main__":

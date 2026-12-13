@@ -27,7 +27,7 @@ cp -a "$ROOT/frontend/build/linux/x64/release/bundle" "$PKG/opt/resonance/app"
 cp -a "$WORK/backend-dist/resonance-backend" "$PKG/opt/resonance/backend"
 install -m 755 "$ROOT/packaging/linux/resonance.sh" "$PKG/usr/bin/resonance"
 install -m 644 "$ROOT/packaging/linux/resonance.desktop" "$PKG/usr/share/applications/resonance.desktop"
-install -m 644 "$ROOT/frontend/web/icons/Icon-512.png" "$PKG/usr/share/icons/hicolor/512x512/apps/resonance.png"
+install -m 644 "$ROOT/packaging/linux/resonance.png" "$PKG/usr/share/icons/hicolor/512x512/apps/resonance.png"
 
 SIZE_KB="$(du -sk "$PKG" | cut -f1)"
 cat > "$PKG/DEBIAN/control" <<CONTROL

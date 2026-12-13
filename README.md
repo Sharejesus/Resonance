@@ -34,12 +34,11 @@ uvicorn main:app --reload --port 8090
 ```bash
 cd frontend
 flutter pub get
-flutter run -d <device>
+flutter run -d linux
 ```
 
-The app talks to `http://127.0.0.1:8090` by default (`10.0.2.2:8090` on the Android
-emulator). For `flutter run -d chrome`, add `--dart-define=RESONANCE_API=http://127.0.0.1:8090`. To use a
-phone, turn on home-network access (see below).
+The app talks to `http://127.0.0.1:8090` by default; add
+`--dart-define=RESONANCE_API=http://127.0.0.1:<port>` to use another port.
 
 Optional environment variables for the backend:
 
@@ -47,36 +46,15 @@ Optional environment variables for the backend:
 |---|---|
 | `RESONANCE_HOME` | Data folder (default `~/.resonance`) |
 | `RESONANCE_TOKEN` | Optional shared secret: when set, every API call must send it as a bearer token |
-| `RESONANCE_HOST` | Listening address. Default: `127.0.0.1`, or all interfaces when home-network access is on |
+| `RESONANCE_HOST` | Listening address (default `127.0.0.1`; other computers are refused unless `RESONANCE_TOKEN` is set) |
 | `RESONANCE_YTDLP` | Command to run yt-dlp (default: the installed Python module) |
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Optional: use Spotify for catalog search. Without them, search uses Deezer's and Apple's public catalogs |
-| `RESONANCE_WEB_DIR` | Serve the web app from this folder (default: `frontend/build/web`, or the copy bundled in the packages) |
-
-## Website
-
-Everything runs on your own computer: the backend (with yt-dlp) does all searching and
-audio processing locally, and also serves the app as a website at
-`http://127.0.0.1:8090/`. Open it in any browser; in Chrome or Edge you can choose
-**Install** in the address bar to use it as an app. It shares the desktop app's library and
-settings. yt-dlp itself can't run inside a browser, because browsers may not fetch media
-from other sites, so the website always talks to your computer's backend.
-
-- **Where it runs:** the desktop package bundles the website, so it's available whenever the
-  desktop app is open. You can also run the backend alone:
-  `/opt/resonance/backend/resonance-backend`. From source: `cd frontend && flutter build
-  web`, then start the backend as above.
-- **Home network (optional):** Settings › Home network › Open on my home network lets your
-  phone or other computers on your Wi-Fi open the website at
-  `http://<this computer's address>:8090`. Everything is still processed on your
-  computer. Takes effect the next time Resonance starts.
-  - There is no password: anyone on your network can use it while the switch is on. The
-    connection is plain HTTP, so only turn it on for a network you trust.
-  - With the switch off (the default), any other device is refused.
 
 ## Features
 
 - **Spotify-style layout:** a sidebar with Your Library, a now-playing bar, and an optional
-  queue or lyrics panel on wide windows; a floating mini player and tab bar on phones.
+  queue or lyrics panel on wide windows; a floating mini player and tab bar when the window
+  is narrow.
   Home has quick picks, "Made for you" mixes (Daily Mix, On Repeat, More Like This,
   Discover, New Episodes) and recently played.
 - **Search:** browse-all category tiles, recent searches, and results split into songs,
@@ -88,7 +66,7 @@ from other sites, so the website always talks to your computer's backend.
 - **Listening stats:** top songs, artists and styles, minutes listened, streak and the
   hours you listen most, over 4 weeks, 6 months, a year or all time. Plus your full play history.
 - **Sound:** crossfade-style fade in/out, volume normalization, and a 6-band equalizer
-  with presets (desktop app; browsers can't apply them).
+  with presets.
 - **Player extras:** sleep timer (minutes or end of track), playback speed (separate for
   podcasts), podcast resume where you left off, ±15/30 s skips for episodes, and the app
   reopens your last queue and position.
@@ -102,7 +80,7 @@ from other sites, so the website always talks to your computer's backend.
 
 The installer lives in `releases/`. It bundles the app with the backend frozen by
 PyInstaller, so no Python is needed. The app starts that backend on port 8090 when nothing
-is answering there, and the backend exits when the app does. It includes the web app.
+is answering there, and the backend exits when the app does.
 
 - **Build:** `packaging/linux/build_deb.sh` makes `dist/resonance_<v>_amd64.deb`
   (Ubuntu 24.04+/Debian 13+). Build dependencies are
@@ -174,5 +152,5 @@ cd frontend && flutter analyze && flutter test
   (SoundCloud), and Feed (RSS).
 - **Native desktop apps instead of Tauri.** Tauri wraps web front-ends; Flutter builds
   native desktop apps directly, so the desktop packages are Flutter's own (see Desktop
-  packages). The web build is served as a PWA, and Flutter ↔ backend uses REST on
-  localhost, one of the spec's two options.
+  package). Only the Linux `.deb` is built; Flutter ↔ backend uses REST on localhost,
+  one of the spec's two options.
