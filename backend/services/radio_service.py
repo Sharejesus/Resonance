@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from models.db import PlayEvent, Track
 from models.schemas import TrackOut
-from services import browse_service
+from services import browse_service, search_rank
 from services.recommend_service import MAX_SONG_SECONDS, classify, split_artists
 from services.storage_service import tracks_out, upsert_track
 
@@ -51,7 +51,15 @@ def _same_style(session: Session, seed: Track, genre: str, limit: int = 40) -> l
     return [t for t in pool if classify(t) == genre][:limit]
 
 
-async def radio(session: Session, seed: Track, limit: int = 30, *, seed_value: int | None = None) -> list[TrackOut]:
+async def radio(
+    session: Session,
+    seed: Track,
+    limit: int = 30,
+    *,
+    seed_value: int | None = None,
+    exclude: list[str] | None = None,
+) -> list[TrackOut]:
+    """`exclude`: ids already queued; neither they nor other copies of them come back."""
     rng = random.Random(seed_value)
     artist = (split_artists(seed.artist) or [""])[0]
     genre = classify(seed)
@@ -73,20 +81,21 @@ async def radio(session: Session, seed: Track, limit: int = 30, *, seed_value: i
     rng.shuffle(local)
     rng.shuffle(found)
 
-    seed_title = browse_service.clean_title(seed.title).lower()
     picked: list[Track] = []
     per_artist: Counter[str] = Counter()
-    seen_titles = {seed_title}
+    # The seed and every queued song, by song (so a re-upload of the same song is skipped too).
+    seen = {search_rank.track_key(seed)}
+    seen |= {search_rank.track_key(t) for t in (session.get(Track, i) for i in exclude or []) if t is not None}
     # Alternate fresh finds with library songs of the same style.
     for pair in zip(found + [None] * len(local), local + [None] * len(found), strict=False):
         for track in pair:
             if track is None or track.id == seed.id or track.not_interested or track in picked:
                 continue
-            title = browse_service.clean_title(track.title).lower()
+            song = search_rank.track_key(track)
             key = (split_artists(track.artist) or [""])[0]
-            if title in seen_titles or per_artist[key] >= PER_ARTIST:
+            if song in seen or per_artist[key] >= PER_ARTIST:
                 continue
-            seen_titles.add(title)
+            seen.add(song)
             per_artist[key] += 1
             picked.append(track)
         if len(picked) >= limit:

@@ -158,11 +158,12 @@ class ApiClient {
   Future<ListeningStats> stats({int days = 28}) async =>
       ListeningStats.fromJson(await _json('GET', '/playback/stats', query: {'days': '$days'}));
 
-  /// Songs like [trackId]: song radio, and Autoplay when the queue runs out.
-  Future<List<Track>> radio(String trackId, {int limit = 30}) async => listOf(
+  /// Songs like [trackId]: song radio, and Autoplay when the queue runs out. Songs in
+  /// [exclude] (ids), and other copies of them, are left out.
+  Future<List<Track>> radio(String trackId, {int limit = 30, List<String> exclude = const []}) async => listOf(
     await _list(
       '/recommendations/radio/${_seg(trackId)}',
-      query: {'limit': '$limit'},
+      query: {'limit': '$limit', if (exclude.isNotEmpty) 'exclude': exclude.join(',')},
       timeout: const Duration(seconds: 120),
     ),
     Track.fromJson,

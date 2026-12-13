@@ -64,6 +64,12 @@ Optional environment variables for the backend:
   lot, especially recently, and songs you liked move up; songs you skip or marked "not
   interested" move down. Covers, live and sped-up versions sink unless you search for them
   (see `backend/services/search_rank.py`).
+- **No duplicates:** the same song from different sources (the catalog's copy, a video, a
+  SoundCloud upload) counts as one song everywhere: search, history, Recently played, stats
+  (plays of every copy add up), mixes and For You, song radio and Autoplay (which also skip
+  songs already in the queue), artist pages and Liked Songs (liking or unliking one copy
+  applies to all). Live versions, remixes and covers stay separate songs. Playlists keep
+  exactly what you added.
 - **Lyrics:** synced, auto-scrolling lyrics (tap a line to jump there) from the free
   LRCLIB service, cached locally. Plain lyrics when no synced version exists.
 - **Song and artist radio, and autoplay:** start a radio from any song or artist; when the

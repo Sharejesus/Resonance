@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from models.db import PlayEvent, Track, utcnow
 from models.schemas import CountedName, CountedTrack, StatsOut
+from services import search_rank
 from services.recommend_service import classify, split_artists
 from services.storage_service import track_out
 
@@ -35,15 +36,17 @@ def stats(session: Session, days: int = 28, now: datetime | None = None) -> Stat
 
     # Local hour of day: play events store UTC; the hour column holds local time.
     by_hour = [0] * 24
-    track_plays: Counter[str] = Counter()
-    track_secs: defaultdict[str, float] = defaultdict(float)
+    track_plays: Counter[tuple[str, str]] = Counter()
+    track_secs: defaultdict[tuple[str, str], float] = defaultdict(float)
     artist_plays: Counter[str] = Counter()
     artist_secs: defaultdict[str, float] = defaultdict(float)
     artist_display: dict[str, str] = {}
     artist_art: dict[str, str] = {}
     genre_plays: Counter[str] = Counter()
     genre_secs: defaultdict[str, float] = defaultdict(float)
-    tracks: dict[str, Track] = {}
+    # Keyed by song, not by id: plays of every copy of a song add up (search_rank.track_key).
+    tracks: dict[tuple[str, str], Track] = {}
+    copy_plays: Counter[str] = Counter()
     total_secs = 0.0
     days_played: set[date] = set()
 
@@ -52,9 +55,13 @@ def stats(session: Session, days: int = 28, now: datetime | None = None) -> Stat
         total_secs += listened
         by_hour[event.hour % 24] += 1
         days_played.add(event.played_at.date())
-        tracks[track.id] = track
-        track_plays[track.id] += 1
-        track_secs[track.id] += listened
+        key = search_rank.track_key(track)
+        copy_plays[track.id] += 1
+        # Show the copy played most often.
+        if key not in tracks or copy_plays[track.id] > copy_plays[tracks[key].id]:
+            tracks[key] = track
+        track_plays[key] += 1
+        track_secs[key] += listened
         if track.kind != "song":
             continue
         names = split_artists(track.artist)

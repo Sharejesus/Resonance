@@ -18,12 +18,14 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, TypeVar
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from models.db import PlayEvent, Track, utcnow
+
+T = TypeVar("T")
 
 HALF_LIFE_DAYS = 60
 HISTORY_DAYS = 365
@@ -220,4 +222,31 @@ def artist_order(query: str, names: Iterable[str], you: Taste | None) -> dict[st
         if you is not None:
             value += you.artists.get(n, 0.0)
         out[name] = value
+    return out
+
+
+# ---------------------------------------------------------------------------
+# One entry per song everywhere (history, stats, mixes, radio, likes...)
+# ---------------------------------------------------------------------------
+
+
+def track_key(track: Any) -> tuple[str, str]:
+    """Identifies a song across its copies (the catalog's, a video, a SoundCloud upload).
+    Works on Track rows and on result dicts; podcast episodes are only ever themselves."""
+    get = track.get if isinstance(track, dict) else lambda name, default="": getattr(track, name, default)
+    if get("kind", "song") == "episode":
+        return ("episode", str(get("id", "")))
+    key = song_key(get("artist", "") or "", get("title", "") or "")
+    return key if key[1] else ("id", str(get("id", "")))
+
+
+def unique(tracks: Iterable[T]) -> list[T]:
+    """Keeps the first copy of each song, in order."""
+    seen: set[tuple[str, str]] = set()
+    out: list[T] = []
+    for track in tracks:
+        key = track_key(track)
+        if key not in seen:
+            seen.add(key)
+            out.append(track)
     return out

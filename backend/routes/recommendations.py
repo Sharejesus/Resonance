@@ -40,9 +40,13 @@ def undo_not_interested(track_id: str, session: Session = Depends(get_session)) 
 
 
 @router.get("/radio/{track_id}", response_model=list[TrackOut])
-async def song_radio(track_id: str, limit: int = 30, session: Session = Depends(get_session)) -> list[TrackOut]:
-    """Songs like this one, for song radio and Autoplay."""
+async def song_radio(
+    track_id: str, limit: int = 30, exclude: str = "", session: Session = Depends(get_session)
+) -> list[TrackOut]:
+    """Songs like this one, for song radio and Autoplay. `exclude`: comma-separated ids
+    already in the queue (copies of those songs are left out too)."""
     seed = session.get(Track, track_id)
     if seed is None:
         raise HTTPException(404, "Unknown track")
-    return await radio_service.radio(session, seed, limit=min(max(limit, 1), 100))
+    skip = [i for i in exclude.split(",") if i][:300]
+    return await radio_service.radio(session, seed, limit=min(max(limit, 1), 100), exclude=skip)

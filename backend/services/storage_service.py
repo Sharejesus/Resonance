@@ -82,7 +82,18 @@ def cached_path(session: Session, track_id: str) -> Path | None:
     return None
 
 
-def track_out(session: Session, track: Track) -> TrackOut:
+def _liked_keys(session: Session) -> set[tuple[str, str]]:
+    from services.search_rank import track_key
+
+    return {track_key(t) for t in session.scalars(select(Track).where(Track.liked.is_(True)))}
+
+
+def track_out(session: Session, track: Track, liked_keys: set[tuple[str, str]] | None = None) -> TrackOut:
+    """A song counts as liked when any copy of it is (see search_rank.track_key)."""
+    from services.search_rank import track_key
+
+    if liked_keys is None:
+        liked_keys = _liked_keys(session)
     code = session.scalar(select(TrackCode.code).where(TrackCode.track_id == track.id))
     return TrackOut(
         id=track.id,
@@ -99,7 +110,7 @@ def track_out(session: Session, track: Track) -> TrackOut:
         genre=track.genre,
         published_at=track.published_at,
         quality_kbps=track.quality_kbps,
-        liked=track.liked,
+        liked=track.liked or track_key(track) in liked_keys,
         downloaded=downloaded_path(session, track.id) is not None,
         cached=cached_path(session, track.id) is not None,
         code=code,
@@ -107,7 +118,8 @@ def track_out(session: Session, track: Track) -> TrackOut:
 
 
 def tracks_out(session: Session, tracks: list[Track]) -> list[TrackOut]:
-    return [track_out(session, t) for t in tracks]
+    liked_keys = _liked_keys(session)
+    return [track_out(session, t, liked_keys) for t in tracks]
 
 
 def podcast_out(podcast: Podcast) -> PodcastOut:

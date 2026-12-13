@@ -207,15 +207,7 @@ def _norm(text: str) -> str:
 
 
 def dedupe_tracks(tracks: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    seen: set[tuple[str, str]] = set()
-    result: list[dict[str, Any]] = []
-    for track in tracks:
-        key = (_norm(track.get("artist", "")), _norm(track.get("title", "")))
-        if key in seen:
-            continue
-        seen.add(key)
-        result.append(track)
-    return result
+    return search_rank.unique(tracks)
 
 
 def _interleave(groups: list[list[T]]) -> list[T]:
@@ -891,8 +883,8 @@ async def trending(session: Session) -> list[TrackOut]:
         groups = [g for g in await asyncio.gather(*jobs, return_exceptions=True) if isinstance(g, list)]
         merged = dedupe_tracks(_interleave(groups))
         # Rank by how often a track appears across result sets, then by source ranking.
-        frequency = Counter((_norm(t["artist"]), _norm(t["title"])) for g in groups for t in g)
-        merged.sort(key=lambda t: (-frequency[(_norm(t["artist"]), _norm(t["title"]))], -t.get("popularity", 0)))
+        frequency = Counter(search_rank.track_key(t) for g in groups for t in g)
+        merged.sort(key=lambda t: (-frequency[search_rank.track_key(t)], -t.get("popularity", 0)))
         # Long mixes/compilations dominate "top hits" queries; keep single tracks.
         return [t for t in merged if not t.get("duration") or t["duration"] < 15 * 60][:40]
 
@@ -911,7 +903,8 @@ async def artist_page(session: Session, name: str) -> ArtistPage:
             select(Track).where(Track.kind == "song", Track.artist.ilike(f"%{name}%")).order_by(Track.popularity.desc())
         )
     )
-    top = sorted(matching, key=lambda d: -d.get("popularity", 0))[:10]
+    # Already ranked (popular first) and merged across sources by search_song_dicts.
+    top = search_rank.unique(matching)[:10]
     top_tracks = [session.get(Track, d["id"]) for d in top]
     try:
         albums = [
@@ -925,8 +918,8 @@ async def artist_page(session: Session, name: str) -> ArtistPage:
     artwork = top[0]["artwork_url"] if top else (known[0].artwork_url if known else "")
     return ArtistPage(
         artist=ArtistOut(id=_artist_id(name), name=name, artwork_url=artwork, platform="mixed"),
-        top_tracks=tracks_out(session, [t for t in top_tracks if t]),
-        discography=tracks_out(session, known),
+        top_tracks=tracks_out(session, search_rank.unique(t for t in top_tracks if t)),
+        discography=tracks_out(session, search_rank.unique(known)),
         albums=albums,
     )
 

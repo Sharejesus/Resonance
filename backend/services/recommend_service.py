@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from config import get_paths
 from models.db import PlayEvent, Podcast, Track, utcnow
 from models.schemas import RecommendationsOut
-from services import browse_service
+from services import browse_service, search_rank
 from services import yt_dlp_service as ytdlp
 from services.storage_service import podcast_out, tracks_out, upsert_podcast, upsert_track
 
@@ -128,6 +128,7 @@ class Profile:
     energy_weight: float = 0.0
     played_ids: set[str] = field(default_factory=set)
     recent_ids: set[str] = field(default_factory=set)
+    recent_keys: set[tuple[str, str]] = field(default_factory=set)
 
     @property
     def target_energy(self) -> float:
@@ -150,6 +151,7 @@ def build_profile(session: Session, now: datetime | None = None) -> Profile:
         profile.played_ids.add(track.id)
         if now - event.played_at < timedelta(days=2):
             profile.recent_ids.add(track.id)
+            profile.recent_keys.add(search_rank.track_key(track))
         age_days = max((now - event.played_at).total_seconds() / 86400, 0)
         decay = 0.5 ** (age_days / HALF_LIFE_DAYS)
         outcome = 1.0 if event.completed else -0.6 if event.skipped else 0.3
@@ -239,7 +241,10 @@ async def _enrich_pool(session: Session, profile: Profile) -> None:
 def _candidate_pool(session: Session, profile: Profile) -> list[Track]:
     rows = session.scalars(select(Track).where(Track.kind == "song", Track.not_interested.is_(False)).limit(3000))
     # Hour-long "top hits" compilations rank high in searches but aren't songs.
-    return [t for t in rows if t.id not in profile.recent_ids and not t.duration > MAX_SONG_SECONDS]
+    # One copy per song, and none of a song played in the last two days, whichever copy it was.
+    return search_rank.unique(
+        t for t in rows if search_rank.track_key(t) not in profile.recent_keys and not t.duration > MAX_SONG_SECONDS
+    )
 
 
 async def generate(session: Session, *, enrich: bool = True, seed: int | None = None) -> dict[str, Any]:
@@ -365,7 +370,7 @@ def load(session: Session) -> dict[str, Any] | None:
 def to_output(session: Session, data: dict[str, Any]) -> RecommendationsOut:
     def tracks(key: str) -> list[Track]:
         rows = [session.get(Track, i) for i in data.get(key, [])]
-        return [t for t in rows if t is not None and not t.not_interested]
+        return search_rank.unique(t for t in rows if t is not None and not t.not_interested)
 
     podcasts = [p for p in (session.get(Podcast, i) for i in data.get("podcasts", [])) if p is not None]
     return RecommendationsOut(

@@ -16,7 +16,7 @@ from starlette.background import BackgroundTask
 from database import get_session
 from models.db import CacheEntry, PlayEvent, ResolvedSource, Track, utcnow
 from models.schemas import LyricsOut, PlaybackInfo, PlayEventIn, StatsOut, TrackOut
-from services import lyrics_service, stats_service
+from services import lyrics_service, search_rank, stats_service
 from services.cache_service import schedule_cache
 from services.catbox_service import restore_track, schedule_backup
 from services.playback_service import ResolutionFailed, invalidate, resolve
@@ -188,7 +188,8 @@ def recent(limit: int = 20, kind: str | None = None, session: Session = Depends(
         if track_id not in seen:
             seen.append(track_id)
     tracks = [t for t in (session.get(Track, i) for i in seen) if t and (kind is None or t.kind == kind)]
-    return tracks_out(session, tracks[:limit])
+    # Two copies of one song (e.g. the catalog's and a video) show once, where last played.
+    return tracks_out(session, search_rank.unique(tracks)[:limit])
 
 
 @router.put("/{track_id}/like", response_model=TrackOut)
@@ -202,6 +203,11 @@ def like(track_id: str, session: Session = Depends(get_session)) -> TrackOut:
 @router.delete("/{track_id}/like", response_model=TrackOut)
 def unlike(track_id: str, session: Session = Depends(get_session)) -> TrackOut:
     track = _get_track(session, track_id)
+    # Unliking a song unlikes every copy of it, or it would stay in Liked Songs.
+    key = search_rank.track_key(track)
+    for copy in session.scalars(select(Track).where(Track.liked.is_(True))):
+        if copy.id == track.id or search_rank.track_key(copy) == key:
+            copy.liked = False
     track.liked = False
     return track_out(session, track)
 
@@ -209,7 +215,7 @@ def unlike(track_id: str, session: Session = Depends(get_session)) -> TrackOut:
 @router.get("/liked", response_model=list[TrackOut])
 def liked(session: Session = Depends(get_session)) -> list[TrackOut]:
     tracks = list(session.scalars(select(Track).where(Track.liked.is_(True)).order_by(Track.updated_at.desc())))
-    return tracks_out(session, tracks)
+    return tracks_out(session, search_rank.unique(tracks))
 
 
 @router.get("/stats", response_model=StatsOut)

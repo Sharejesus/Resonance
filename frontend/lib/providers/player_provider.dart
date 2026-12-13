@@ -351,7 +351,13 @@ class PlayerController extends Notifier<PlayerViewState> {
     if (last == null || last.isEpisode || !_settings.autoplay || state.autoplayLoading) return false;
     state = state.copyWith(autoplayLoading: true);
     try {
-      final similar = await _api.radio(last.id, limit: 20);
+      // The latest queued songs: the backend also skips other copies of them.
+      final queued = state.queue.tracks.map((t) => t.id).toList();
+      final similar = await _api.radio(
+        last.id,
+        limit: 20,
+        exclude: queued.length > 200 ? queued.sublist(queued.length - 200) : queued,
+      );
       final fresh = similar.where((t) => !state.queue.tracks.contains(t)).toList();
       if (fresh.isEmpty) return false;
       var queue = state.queue;
