@@ -15,7 +15,8 @@ from starlette.background import BackgroundTask
 
 from database import get_session
 from models.db import CacheEntry, PlayEvent, ResolvedSource, Track, utcnow
-from models.schemas import PlaybackInfo, PlayEventIn, TrackOut
+from models.schemas import LyricsOut, PlaybackInfo, PlayEventIn, StatsOut, TrackOut
+from services import lyrics_service, stats_service
 from services.cache_service import schedule_cache
 from services.catbox_service import restore_track, schedule_backup
 from services.playback_service import ResolutionFailed, invalidate, resolve
@@ -153,6 +154,9 @@ async def stream(track_id: str, request: Request, session: Session = Depends(get
         if attempt > 0:
             rejected.add(resolved.page_url)
         invalidate(session, track_id)
+        # Release the write lock before the next (slow) yt-dlp lookup, so other requests
+        # aren't left waiting on the database meanwhile.
+        session.commit()
     raise HTTPException(502, "Couldn't stream this track right now. Try again in a moment.")
 
 
@@ -206,3 +210,14 @@ def unlike(track_id: str, session: Session = Depends(get_session)) -> TrackOut:
 def liked(session: Session = Depends(get_session)) -> list[TrackOut]:
     tracks = list(session.scalars(select(Track).where(Track.liked.is_(True)).order_by(Track.updated_at.desc())))
     return tracks_out(session, tracks)
+
+
+@router.get("/stats", response_model=StatsOut)
+def listening_stats(days: int = 28, session: Session = Depends(get_session)) -> StatsOut:
+    """Top songs, artists and styles for the last `days` days (0 = all time)."""
+    return stats_service.stats(session, days=max(days, 0))
+
+
+@router.get("/{track_id}/lyrics", response_model=LyricsOut)
+async def lyrics(track_id: str, session: Session = Depends(get_session)) -> LyricsOut:
+    return await lyrics_service.lyrics(session, _get_track(session, track_id))

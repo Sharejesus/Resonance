@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from database import get_session
 from models.db import Track
 from models.schemas import RecommendationsOut, TrackOut
-from services import recommend_service
+from services import radio_service, recommend_service
 from services.storage_service import track_out
 
 router = APIRouter(prefix="/recommendations", tags=["recommendations"])
@@ -37,3 +37,12 @@ def not_interested(track_id: str, session: Session = Depends(get_session)) -> Tr
 @router.delete("/not-interested/{track_id}", response_model=TrackOut)
 def undo_not_interested(track_id: str, session: Session = Depends(get_session)) -> TrackOut:
     return _set_not_interested(session, track_id, False)
+
+
+@router.get("/radio/{track_id}", response_model=list[TrackOut])
+async def song_radio(track_id: str, limit: int = 30, session: Session = Depends(get_session)) -> list[TrackOut]:
+    """Songs like this one, for song radio and Autoplay."""
+    seed = session.get(Track, track_id)
+    if seed is None:
+        raise HTTPException(404, "Unknown track")
+    return await radio_service.radio(session, seed, limit=min(max(limit, 1), 100))

@@ -35,25 +35,25 @@ class Track {
   });
 
   factory Track.fromJson(Json json) => Track(
-        id: _str(json['id']),
-        kind: json['kind'] == 'episode' ? TrackKind.episode : TrackKind.song,
-        title: _str(json['title']),
-        artist: _str(json['artist']),
-        album: _str(json['album']),
-        albumId: _str(json['album_id']),
-        podcastId: _str(json['podcast_id']),
-        podcastName: _str(json['podcast_name']),
-        duration: Duration(milliseconds: (_num(json['duration']) * 1000).round()),
-        artworkUrl: _str(json['artwork_url']),
-        platform: _str(json['platform']),
-        genre: _str(json['genre']),
-        publishedAt: _date(json['published_at']),
-        qualityKbps: _num(json['quality_kbps']),
-        liked: _bool(json['liked']),
-        downloaded: _bool(json['downloaded']),
-        cached: _bool(json['cached']),
-        code: json['code'] is String ? json['code']! as String : null,
-      );
+    id: _str(json['id']),
+    kind: json['kind'] == 'episode' ? TrackKind.episode : TrackKind.song,
+    title: _str(json['title']),
+    artist: _str(json['artist']),
+    album: _str(json['album']),
+    albumId: _str(json['album_id']),
+    podcastId: _str(json['podcast_id']),
+    podcastName: _str(json['podcast_name']),
+    duration: Duration(milliseconds: (_num(json['duration']) * 1000).round()),
+    artworkUrl: _str(json['artwork_url']),
+    platform: _str(json['platform']),
+    genre: _str(json['genre']),
+    publishedAt: _date(json['published_at']),
+    qualityKbps: _num(json['quality_kbps']),
+    liked: _bool(json['liked']),
+    downloaded: _bool(json['downloaded']),
+    cached: _bool(json['cached']),
+    code: json['code'] is String ? json['code']! as String : null,
+  );
 
   final String id;
   final TrackKind kind;
@@ -76,28 +76,50 @@ class Track {
 
   bool get isEpisode => kind == TrackKind.episode;
 
+  /// Inverse of [Track.fromJson], used to remember the queue between launches.
+  Json toJson() => {
+    'id': id,
+    'kind': isEpisode ? 'episode' : 'song',
+    'title': title,
+    'artist': artist,
+    'album': album,
+    'album_id': albumId,
+    'podcast_id': podcastId,
+    'podcast_name': podcastName,
+    'duration': duration.inMilliseconds / 1000,
+    'artwork_url': artworkUrl,
+    'platform': platform,
+    'genre': genre,
+    'published_at': publishedAt?.toIso8601String(),
+    'quality_kbps': qualityKbps,
+    'liked': liked,
+    'downloaded': downloaded,
+    'cached': cached,
+    'code': code,
+  };
+
   String get subtitle => isEpisode ? (podcastName.isNotEmpty ? podcastName : artist) : artist;
 
   Track copyWith({bool? liked, bool? downloaded}) => Track(
-        id: id,
-        kind: kind,
-        title: title,
-        artist: artist,
-        album: album,
-        albumId: albumId,
-        podcastId: podcastId,
-        podcastName: podcastName,
-        duration: duration,
-        artworkUrl: artworkUrl,
-        platform: platform,
-        genre: genre,
-        publishedAt: publishedAt,
-        qualityKbps: qualityKbps,
-        liked: liked ?? this.liked,
-        downloaded: downloaded ?? this.downloaded,
-        cached: cached,
-        code: code,
-      );
+    id: id,
+    kind: kind,
+    title: title,
+    artist: artist,
+    album: album,
+    albumId: albumId,
+    podcastId: podcastId,
+    podcastName: podcastName,
+    duration: duration,
+    artworkUrl: artworkUrl,
+    platform: platform,
+    genre: genre,
+    publishedAt: publishedAt,
+    qualityKbps: qualityKbps,
+    liked: liked ?? this.liked,
+    downloaded: downloaded ?? this.downloaded,
+    cached: cached,
+    code: code,
+  );
 
   @override
   bool operator ==(Object other) => other is Track && other.id == id;
@@ -121,17 +143,17 @@ class Podcast {
   });
 
   factory Podcast.fromJson(Json json) => Podcast(
-        id: _str(json['id']),
-        name: _str(json['name']),
-        author: _str(json['author']),
-        artworkUrl: _str(json['artwork_url']),
-        platform: _str(json['platform']),
-        genre: _str(json['genre']),
-        episodeCount: _num(json['episode_count']).round(),
-        latestEpisodeAt: _date(json['latest_episode_at']),
-        followed: _bool(json['followed']),
-        newEpisodes: _num(json['new_episodes']).round(),
-      );
+    id: _str(json['id']),
+    name: _str(json['name']),
+    author: _str(json['author']),
+    artworkUrl: _str(json['artwork_url']),
+    platform: _str(json['platform']),
+    genre: _str(json['genre']),
+    episodeCount: _num(json['episode_count']).round(),
+    latestEpisodeAt: _date(json['latest_episode_at']),
+    followed: _bool(json['followed']),
+    newEpisodes: _num(json['new_episodes']).round(),
+  );
 
   final String id;
   final String name;
@@ -160,12 +182,12 @@ class Album {
   const Album({required this.id, required this.title, this.artist = '', this.artworkUrl = '', this.year});
 
   factory Album.fromJson(Json json) => Album(
-        id: _str(json['id']),
-        title: _str(json['title']),
-        artist: _str(json['artist']),
-        artworkUrl: _str(json['artwork_url']),
-        year: json['year'] is int ? json['year']! as int : null,
-      );
+    id: _str(json['id']),
+    title: _str(json['title']),
+    artist: _str(json['artist']),
+    artworkUrl: _str(json['artwork_url']),
+    year: json['year'] is int ? json['year']! as int : null,
+  );
 
   final String id;
   final String title;

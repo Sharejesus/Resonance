@@ -199,3 +199,16 @@ def test_export_leaves_out_catbox_secrets(client) -> None:
     assert not any("key" in name for name in archive.namelist())
     settings = archive.read("settings.json").decode()
     assert "secret-hash" not in settings and '"catbox_enabled": true' in settings
+
+
+def test_network_visitors_need_network_access_turned_on() -> None:
+    from fastapi.testclient import TestClient
+
+    from config import save_settings
+    from main import app
+
+    with TestClient(app, client=("192.168.1.20", 50000)) as remote:
+        assert remote.get("/library/home").status_code == 403
+        save_settings({"network_access": True})
+        assert remote.get("/library/home").status_code == 200
+        assert remote.get("/settings/network").json()["is_local"] is False

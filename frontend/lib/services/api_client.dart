@@ -18,17 +18,12 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  ApiClient({required this.baseUrl, this.token = '', this.onLocked, http.Client? client})
-      : _client = client ?? http.Client();
+  ApiClient({required this.baseUrl, this.token = '', http.Client? client}) : _client = client ?? http.Client();
 
   final String baseUrl;
 
-  /// Session token from the PIN lock (or the legacy RESONANCE_TOKEN). The web app also
-  /// carries the session in an HttpOnly cookie, which the browser sends by itself.
+  /// The legacy RESONANCE_TOKEN, if the backend was started with one.
   final String token;
-
-  /// Called when the backend answers "locked" (e.g. the session idled out).
-  final void Function()? onLocked;
   final http.Client _client;
 
   Map<String, String> get authHeaders => token.isEmpty ? const {} : {'Authorization': 'Bearer $token'};
@@ -45,8 +40,13 @@ class ApiClient {
 
   String get exportUrl => _uri('/settings/export').toString();
 
-  Future<Object?> _send(String method, String path,
-      {Map<String, String>? query, Object? body, Duration timeout = const Duration(seconds: 60)}) async {
+  Future<Object?> _send(
+    String method,
+    String path, {
+    Map<String, String>? query,
+    Object? body,
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
     final request = http.Request(method, _uri(path, query))..headers.addAll(authHeaders);
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
@@ -66,7 +66,6 @@ class ApiClient {
       try {
         final decoded = jsonDecode(text);
         if (decoded is Map && decoded['detail'] is String) message = decoded['detail'] as String;
-        if (response.statusCode == 401 && decoded is Map && decoded['locked'] == true) onLocked?.call();
       } on FormatException {
         // Non-JSON error body: keep the generic message.
       }
@@ -81,7 +80,12 @@ class ApiClient {
           as Map<String, Object?>?) ??
       <String, Object?>{};
 
-  Future<List<Object?>> _list(String path, {Map<String, String>? query, String method = 'GET', Duration? timeout}) async =>
+  Future<List<Object?>> _list(
+    String path, {
+    Map<String, String>? query,
+    String method = 'GET',
+    Duration? timeout,
+  }) async =>
       (await _send(method, path, query: query, timeout: timeout ?? const Duration(seconds: 60)) as List<Object?>?) ??
       <Object?>[];
 
@@ -96,9 +100,9 @@ class ApiClient {
     }
   }
 
-  Future<SearchResults> search(String query, {String type = 'all'}) async =>
-      SearchResults.fromJson(await _json('GET', '/browse/search', query: {'q': query, 'type': type},
-          timeout: const Duration(seconds: 90)));
+  Future<SearchResults> search(String query, {String type = 'all'}) async => SearchResults.fromJson(
+    await _json('GET', '/browse/search', query: {'q': query, 'type': type}, timeout: const Duration(seconds: 90)),
+  );
 
   Future<List<Suggestion>> suggest(String query) async =>
       listOf(await _list('/browse/suggest', query: {'q': query}), Suggestion.fromJson);
@@ -106,8 +110,9 @@ class ApiClient {
   Future<List<Track>> trending() async =>
       listOf(await _list('/browse/trending', timeout: const Duration(seconds: 120)), Track.fromJson);
 
-  Future<ArtistPage> artist(String name) async =>
-      ArtistPage.fromJson(await _json('GET', '/browse/artist', query: {'name': name}, timeout: const Duration(seconds: 90)));
+  Future<ArtistPage> artist(String name) async => ArtistPage.fromJson(
+    await _json('GET', '/browse/artist', query: {'name': name}, timeout: const Duration(seconds: 90)),
+  );
 
   Future<AlbumPage> album(String id) async => AlbumPage.fromJson(await _json('GET', '/browse/album/${_seg(id)}'));
 
@@ -132,17 +137,36 @@ class ApiClient {
     return body['source_platform'] as String? ?? '';
   }
 
-  Future<void> recordPlay(String trackId,
-          {required bool completed, required bool skipped, required double listenedSeconds}) async =>
-      _send('POST', '/playback/history', body: {
-        'track_id': trackId,
-        'completed': completed,
-        'skipped': skipped,
-        'listened_seconds': listenedSeconds,
-      });
+  Future<void> recordPlay(
+    String trackId, {
+    required bool completed,
+    required bool skipped,
+    required double listenedSeconds,
+  }) async => _send(
+    'POST',
+    '/playback/history',
+    body: {'track_id': trackId, 'completed': completed, 'skipped': skipped, 'listened_seconds': listenedSeconds},
+  );
 
   Future<List<Track>> history({int limit = 20}) async =>
       listOf(await _list('/playback/history', query: {'limit': '$limit'}), Track.fromJson);
+
+  Future<Lyrics> lyrics(String trackId) async =>
+      Lyrics.fromJson(await _json('GET', '/playback/${_seg(trackId)}/lyrics', timeout: const Duration(seconds: 30)));
+
+  /// [days] 0 means all time.
+  Future<ListeningStats> stats({int days = 28}) async =>
+      ListeningStats.fromJson(await _json('GET', '/playback/stats', query: {'days': '$days'}));
+
+  /// Songs like [trackId]: song radio, and Autoplay when the queue runs out.
+  Future<List<Track>> radio(String trackId, {int limit = 30}) async => listOf(
+    await _list(
+      '/recommendations/radio/${_seg(trackId)}',
+      query: {'limit': '$limit'},
+      timeout: const Duration(seconds: 120),
+    ),
+    Track.fromJson,
+  );
 
   Future<Track> setLiked(String trackId, {required bool liked}) async =>
       Track.fromJson(await _json(liked ? 'PUT' : 'DELETE', '/playback/${_seg(trackId)}/like'));
@@ -167,8 +191,8 @@ class ApiClient {
   Future<Playlist> renamePlaylist(String name, String newName) async =>
       Playlist.fromJson(await _json('PATCH', '/library/playlists/${_seg(name)}', body: {'name': newName}));
 
-  Future<Playlist> addToPlaylist(String name, String trackId) async => Playlist.fromJson(
-      await _json('POST', '/library/playlists/${_seg(name)}/tracks', body: {'track_id': trackId}));
+  Future<Playlist> addToPlaylist(String name, String trackId) async =>
+      Playlist.fromJson(await _json('POST', '/library/playlists/${_seg(name)}/tracks', body: {'track_id': trackId}));
 
   Future<Playlist> reorderPlaylist(String name, List<String> codes) async =>
       Playlist.fromJson(await _json('PUT', '/library/playlists/${_seg(name)}/tracks', body: {'tracks': codes}));
@@ -190,9 +214,14 @@ class ApiClient {
 
   // Recommendations ---------------------------------------------------------
 
-  Future<Recommendations> recommendations({bool refresh = false}) async => Recommendations.fromJson(await _json(
-      'GET', '/recommendations',
-      query: refresh ? {'refresh': 'true'} : null, timeout: const Duration(seconds: 120)));
+  Future<Recommendations> recommendations({bool refresh = false}) async => Recommendations.fromJson(
+    await _json(
+      'GET',
+      '/recommendations',
+      query: refresh ? {'refresh': 'true'} : null,
+      timeout: const Duration(seconds: 120),
+    ),
+  );
 
   Future<void> notInterested(String trackId) async => _send('PUT', '/recommendations/not-interested/${_seg(trackId)}');
 
@@ -203,27 +232,6 @@ class ApiClient {
   Future<ServerSettings> updateSettings(Map<String, Object?> changes) async =>
       ServerSettings.fromJson(await _json('PUT', '/settings', body: changes));
 
-  // PIN lock -----------------------------------------------------------------
-
-  Future<AuthStatus> authStatus() async {
-    try {
-      return AuthStatus.fromJson(await _json('GET', '/auth/status', timeout: const Duration(seconds: 10)));
-    } on ApiException catch (e) {
-      // An older backend has no lock; anything else (unreachable) is shown by the screens.
-      if (e.statusCode == 404) return AuthStatus.open;
-      rethrow;
-    }
-  }
-
-  /// Each of these returns the new session token.
-  Future<String> setUpPin(String pin) async => (await _json('POST', '/auth/setup', body: {'pin': pin}))['token']! as String;
-
-  Future<String> unlock(String pin) async => (await _json('POST', '/auth/unlock', body: {'pin': pin}))['token']! as String;
-
-  Future<String> changePin(String current, String newPin) async =>
-      (await _json('POST', '/auth/pin', body: {'current': current, 'new': newPin}))['token']! as String;
-
-  Future<void> removePin(String pin) => _send('POST', '/auth/pin/remove', body: {'pin': pin});
-
-  Future<void> lock() => _send('POST', '/auth/lock');
+  Future<NetworkStatus> networkStatus() async =>
+      NetworkStatus.fromJson(await _json('GET', '/settings/network', timeout: const Duration(seconds: 10)));
 }

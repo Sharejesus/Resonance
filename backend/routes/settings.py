@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import io
 import json
+import socket
 import zipfile
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -17,9 +18,14 @@ from config import get_paths, load_settings, save_settings
 from database import get_session
 from models.db import PlayEvent, Podcast, Track
 from models.schemas import SettingsIn
-from services import auth_service
 
 router = APIRouter(prefix="/settings", tags=["settings"])
+
+LOOPBACK = {"127.0.0.1", "::1", "localhost", "testclient"}
+
+
+def is_local(request: Request) -> bool:
+    return (request.client.host if request.client else "") in LOOPBACK
 
 
 @router.get("")
@@ -29,9 +35,28 @@ def get_settings() -> dict[str, Any]:
 
 @router.put("")
 def update_settings(body: SettingsIn) -> dict[str, Any]:
-    if body.network_access and not auth_service.pin_is_set():
-        raise HTTPException(409, "Set a PIN before opening Resonance to other devices.")
     return save_settings(body.model_dump(exclude_none=True))
+
+
+@router.get("/network")
+def network(request: Request) -> dict[str, Any]:
+    """Home-network access: whether it is on, and this computer's address for other devices."""
+    return {
+        "network_access": bool(load_settings().get("network_access")),
+        "lan_addresses": lan_addresses(),
+        "is_local": is_local(request),
+    }
+
+
+def lan_addresses() -> list[str]:
+    """Best-effort LAN address of this computer, for showing the website's address."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            # No packet is sent; connecting a UDP socket just picks the outgoing interface.
+            probe.connect(("192.0.2.1", 80))
+            return [probe.getsockname()[0]]
+    except OSError:
+        return []
 
 
 @router.get("/export")

@@ -181,3 +181,43 @@ class SettingsIn(BaseModel):
     network_access: bool | None = None
     cookies_file: str | None = None
     cookies_from_browser: str | None = None
+
+
+class LyricLine(BaseModel):
+    time: float  # seconds
+    text: str
+
+
+class LyricsOut(BaseModel):
+    track_id: str
+    found: bool = False
+    instrumental: bool = False
+    synced: list[LyricLine] = []
+    plain: str = ""
+    source: str = ""
+
+
+class CountedTrack(BaseModel):
+    track: TrackOut
+    plays: int
+    minutes: float
+
+
+class CountedName(BaseModel):
+    name: str
+    plays: int
+    minutes: float
+    artwork_url: str = ""
+
+
+class StatsOut(BaseModel):
+    days: int  # 0 = all time
+    plays: int = 0
+    minutes: float = 0.0
+    distinct_tracks: int = 0
+    distinct_artists: int = 0
+    streak_days: int = 0
+    top_tracks: list[CountedTrack] = []
+    top_artists: list[CountedName] = []
+    top_genres: list[CountedName] = []
+    by_hour: list[int] = []  # 24 play counts, local time

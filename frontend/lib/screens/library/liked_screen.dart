@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../providers/library_providers.dart';
 import '../../providers/player_provider.dart';
+import '../../widgets/collection_page.dart';
 import '../../widgets/common.dart';
 import '../../widgets/track_tile.dart';
 
@@ -12,32 +13,40 @@ class LikedScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final liked = ref.watch(likedProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Liked Songs')),
-      body: AsyncView(
-        value: liked,
-        onRetry: () => ref.invalidate(likedProvider),
-        builder: (tracks) => tracks.isEmpty
-            ? const MessageView(icon: Icons.favorite_border, message: 'Songs you like will appear here.')
-            : ListView(children: [
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(spacing: 12, children: [
-                    FilledButton.icon(
-                      icon: const Icon(Icons.play_arrow),
-                      label: const Text('Play'),
-                      onPressed: () => ref.read(playerProvider.notifier).playTracks(tracks),
-                    ),
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.shuffle),
-                      label: const Text('Shuffle'),
-                      onPressed: () => ref.read(playerProvider.notifier).playTracks([...tracks]..shuffle()),
-                    ),
-                  ]),
+    return switch (liked) {
+      AsyncData(:final value) => CollectionPage(
+        kind: 'Playlist',
+        title: 'Liked Songs',
+        subtitle: '${value.length} ${value.length == 1 ? 'song' : 'songs'}',
+        icon: Icons.favorite,
+        color: const Color(0xFF5B3FD6),
+        tracks: value,
+        slivers: [
+          if (value.isEmpty)
+            const SliverToBoxAdapter(
+              child: MessageView(
+                icon: Icons.favorite_border,
+                message: 'Songs you like will appear here. Tap ♡ on any song.',
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              sliver: SliverList.builder(
+                itemCount: value.length,
+                itemBuilder: (_, i) => TrackTile(
+                  track: value[i],
+                  leadingNumber: i + 1,
+                  onTap: () => ref.read(playerProvider.notifier).playTracks(value, start: i),
                 ),
-                TrackList(tracks: tracks),
-              ]),
+              ),
+            ),
+        ],
       ),
-    );
+      _ => Scaffold(
+        appBar: AppBar(),
+        body: AsyncView(value: liked, onRetry: () => ref.invalidate(likedProvider), builder: (_) => const SizedBox()),
+      ),
+    };
   }
 }

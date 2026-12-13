@@ -80,11 +80,7 @@ class QueueState {
       // Tracks queued while shuffled are kept, appended after the original order.
       final extra = tracks.where((t) => !restored.contains(t));
       final merged = List<Track>.unmodifiable([...restored.where(tracks.contains), ...extra]);
-      return QueueState(
-        tracks: merged,
-        index: cur == null ? -1 : merged.indexOf(cur),
-        repeat: repeat,
-      );
+      return QueueState(tracks: merged, index: cur == null ? -1 : merged.indexOf(cur), repeat: repeat);
     }
     return _shuffled(random ?? Random());
   }

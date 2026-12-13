@@ -22,8 +22,16 @@ void main() {
           jsonEncode({
             'query': 'daft punk',
             'songs': [
-              {'id': 'yt:1', 'kind': 'song', 'title': 'One More Time', 'artist': 'Daft Punk', 'duration': 320.5,
-                'platform': 'youtube', 'downloaded': true, 'code': 'RSN-ABCDE'},
+              {
+                'id': 'yt:1',
+                'kind': 'song',
+                'title': 'One More Time',
+                'artist': 'Daft Punk',
+                'duration': 320.5,
+                'platform': 'youtube',
+                'downloaded': true,
+                'code': 'RSN-ABCDE',
+              },
             ],
             'podcasts': [
               {'id': 'itunes:9', 'name': 'Show', 'episode_count': 12, 'latest_episode_at': '2026-12-01T10:00:00'},
@@ -51,16 +59,20 @@ void main() {
   test('turns backend errors into friendly messages', () async {
     final api = ApiClient(
       baseUrl: 'http://host:8090',
-      client: MockClient((_) async => http.Response(
-            jsonEncode({'detail': "Couldn't find this track. Try again later or search for an alternative."}),
-            404,
-          )),
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({'detail': "Couldn't find this track. Try again later or search for an alternative."}),
+          404,
+        ),
+      ),
     );
     await expectLater(
       api.prepare('yt:gone'),
-      throwsA(isA<ApiException>()
-          .having((e) => e.message, 'message', startsWith("Couldn't find this track"))
-          .having((e) => e.statusCode, 'status', 404)),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.message, 'message', startsWith("Couldn't find this track"))
+            .having((e) => e.statusCode, 'status', 404),
+      ),
     );
   });
 

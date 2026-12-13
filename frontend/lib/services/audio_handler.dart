@@ -26,28 +26,31 @@ class ResonanceAudioHandler extends BaseAudioHandler with SeekHandler {
 
   Future<void> Function()? onSkipNext;
   Future<void> Function()? onSkipPrevious;
+  Future<void> Function()? onPlay;
   bool canSkipNext = false;
 
   void _broadcast() {
     final playing = player.state.playing;
-    playbackState.add(playbackState.value.copyWith(
-      controls: [
-        MediaControl.skipToPrevious,
-        if (playing) MediaControl.pause else MediaControl.play,
-        if (canSkipNext) MediaControl.skipToNext,
-      ],
-      systemActions: const {MediaAction.seek, MediaAction.seekForward, MediaAction.seekBackward},
-      androidCompactActionIndices: canSkipNext ? const [0, 1, 2] : const [0, 1],
-      processingState: player.state.buffering
-          ? AudioProcessingState.buffering
-          : player.state.completed
-              ? AudioProcessingState.completed
-              : AudioProcessingState.ready,
-      playing: playing,
-      updatePosition: player.state.position,
-      bufferedPosition: player.state.buffer,
-      speed: player.state.rate,
-    ));
+    playbackState.add(
+      playbackState.value.copyWith(
+        controls: [
+          MediaControl.skipToPrevious,
+          if (playing) MediaControl.pause else MediaControl.play,
+          if (canSkipNext) MediaControl.skipToNext,
+        ],
+        systemActions: const {MediaAction.seek, MediaAction.seekForward, MediaAction.seekBackward},
+        androidCompactActionIndices: canSkipNext ? const [0, 1, 2] : const [0, 1],
+        processingState: player.state.buffering
+            ? AudioProcessingState.buffering
+            : player.state.completed
+            ? AudioProcessingState.completed
+            : AudioProcessingState.ready,
+        playing: playing,
+        updatePosition: player.state.position,
+        bufferedPosition: player.state.buffer,
+        speed: player.state.rate,
+      ),
+    );
   }
 
   void setNowPlaying(MediaItem item, {required bool hasNext}) {
@@ -57,7 +60,7 @@ class ResonanceAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   @override
-  Future<void> play() => player.play();
+  Future<void> play() => onPlay?.call() ?? player.play();
 
   @override
   Future<void> pause() => player.pause();

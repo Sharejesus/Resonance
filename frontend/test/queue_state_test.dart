@@ -8,7 +8,9 @@ Track song(String id) => Track(id: id, kind: TrackKind.song, title: id);
 Track episode(String id) => Track(id: id, kind: TrackKind.episode, title: id);
 
 void main() {
-  final songs = [for (final id in ['a', 'b', 'c', 'd']) song(id)];
+  final songs = [
+    for (final id in ['a', 'b', 'c', 'd']) song(id),
+  ];
 
   test('next/previous respect repeat modes', () {
     var q = const QueueState().load(songs, 3);

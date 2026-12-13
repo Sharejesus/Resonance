@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/collections.dart';
 import '../providers/app_providers.dart';
+import '../providers/playback_settings.dart';
 import '../providers/player_provider.dart';
 
 /// Search bar shown at the top of every tab. Suggestions come from the local library
@@ -36,6 +37,7 @@ class _GlobalSearchBarState extends ConsumerState<GlobalSearchBar> {
     if (query.trim().isEmpty) return;
     if (_controller.isOpen) _controller.closeView(query);
     FocusManager.instance.primaryFocus?.unfocus();
+    ref.read(recentSearchesProvider.notifier).add(query);
     ref.read(searchQueryProvider.notifier).submit(query);
     ref.read(tabProvider.notifier).select(1);
   }
@@ -70,9 +72,20 @@ class _GlobalSearchBarState extends ConsumerState<GlobalSearchBar> {
         viewOnSubmitted: _submit,
         builder: (context, controller) => SearchBar(
           controller: controller,
-          hintText: 'Songs, artists, podcasts or a link',
+          hintText: 'What do you want to listen to?',
           leading: const Icon(Icons.search),
-          trailing: widget.trailing,
+          trailing: [
+            if (controller.text.isNotEmpty)
+              IconButton(
+                tooltip: 'Clear',
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  controller.clear();
+                  ref.read(searchQueryProvider.notifier).submit('');
+                },
+              ),
+            ...widget.trailing,
+          ],
           onTap: controller.openView,
           onChanged: (_) => controller.openView(),
           onSubmitted: _submit,
@@ -80,6 +93,12 @@ class _GlobalSearchBarState extends ConsumerState<GlobalSearchBar> {
         ),
         suggestionsBuilder: (context, controller) async {
           final query = controller.text;
+          if (query.trim().isEmpty) {
+            return [
+              for (final q in ref.read(recentSearchesProvider))
+                ListTile(leading: const Icon(Icons.history), title: Text(q), onTap: () => _submit(q)),
+            ];
+          }
           final items = await _suggestions(query);
           return [
             if (query.trim().isNotEmpty)

@@ -39,56 +39,64 @@ flutter run -d <device>
 
 The app talks to `http://127.0.0.1:8090` by default (`10.0.2.2:8090` on the Android
 emulator). For `flutter run -d chrome`, add `--dart-define=RESONANCE_API=http://127.0.0.1:8090`. To use a
-phone, set up the PIN lock and turn on home-network access (see below).
+phone, turn on home-network access (see below).
 
 Optional environment variables for the backend:
 
 | Variable | Purpose |
 |---|---|
 | `RESONANCE_HOME` | Data folder (default `~/.resonance`) |
-| `RESONANCE_TOKEN` | Legacy shared secret: also accepted as a bearer token, and lets network devices in without a PIN |
+| `RESONANCE_TOKEN` | Optional shared secret: when set, every API call must send it as a bearer token |
 | `RESONANCE_HOST` | Listening address. Default: `127.0.0.1`, or all interfaces when home-network access is on |
 | `RESONANCE_YTDLP` | Command to run yt-dlp (default: the installed Python module) |
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | Optional: use Spotify for catalog search. Without them, search uses Deezer's and Apple's public catalogs |
 | `RESONANCE_WEB_DIR` | Serve the web app from this folder (default: `frontend/build/web`, or the copy bundled in the packages) |
 
-## Website and PIN lock
+## Website
 
 Everything runs on your own computer: the backend (with yt-dlp) does all searching and
 audio processing locally, and also serves the app as a website at
 `http://127.0.0.1:8090/`. Open it in any browser; in Chrome or Edge you can choose
-**Install** in the address bar to use it as an app (Safari: File › Add to Dock). It shares
-the desktop app's library and settings. yt-dlp itself can't run inside a browser, because
-browsers may not fetch media from other sites, so the website always talks to your
-computer's backend.
+**Install** in the address bar to use it as an app. It shares the desktop app's library and
+settings. yt-dlp itself can't run inside a browser, because browsers may not fetch media
+from other sites, so the website always talks to your computer's backend.
 
-- **Where it runs:** the desktop packages bundle the website, so it's available whenever the
-  desktop app is open. On Linux you can also run the backend alone:
+- **Where it runs:** the desktop package bundles the website, so it's available whenever the
+  desktop app is open. You can also run the backend alone:
   `/opt/resonance/backend/resonance-backend`. From source: `cd frontend && flutter build
   web`, then start the backend as above.
-- **Website PIN lock:** Settings › Security › Set up website PIN lock (6–12 digits). From
-  then on the website, in any browser, asks for the PIN, and the API refuses requests
-  without an unlocked session.
-  - The desktop app on the same computer never asks. It sends the key in
-    `.resonance/app.key`, an owner-only file that web pages can't read. The backend
-    accepts that key only from this computer, never from the network.
-  - A PIN can only be set up, or turned off, on the computer running Resonance.
-  - The PIN is stored only as a salted scrypt hash in `.resonance/auth.json`.
-  - Browsers forget the unlock when they close. An unlocked website also locks itself
-    after 12 hours unused, and Settings › Security › Lock now locks it at once.
-  - After 5 wrong PINs in a row, each further try must wait twice as long as the last,
-    up to an hour. This counts all devices together and survives restarts.
-  - Changing the PIN signs out every other device.
-- **Home network (optional):** with a PIN set, Settings › Security › Open on my home
-  network lets your phone or other computers on your Wi-Fi open the website at
-  `http://<this computer's address>:8090` and unlock it with the PIN. Everything is still
-  processed on your computer. Takes effect the next time Resonance starts.
-  - Without a PIN, or with the switch off, any other device is refused.
-  - The connection is plain HTTP, so only use it on a network you trust.
-- **Forgot the PIN?** On the computer running Resonance, quit Resonance and delete
-  `auth.json` from the data folder (`~/.resonance`). That turns the lock off; set up a new
-  PIN in Settings. You can instead run the backend with `--set-pin` (choose a new PIN) or
-  `--remove-pin`, e.g. `/opt/resonance/backend/resonance-backend --set-pin`.
+- **Home network (optional):** Settings › Home network › Open on my home network lets your
+  phone or other computers on your Wi-Fi open the website at
+  `http://<this computer's address>:8090`. Everything is still processed on your
+  computer. Takes effect the next time Resonance starts.
+  - There is no password: anyone on your network can use it while the switch is on. The
+    connection is plain HTTP, so only turn it on for a network you trust.
+  - With the switch off (the default), any other device is refused.
+
+## Features
+
+- **Spotify-style layout:** a sidebar with Your Library, a now-playing bar, and an optional
+  queue or lyrics panel on wide windows; a floating mini player and tab bar on phones.
+  Home has quick picks, "Made for you" mixes (Daily Mix, On Repeat, More Like This,
+  Discover, New Episodes) and recently played.
+- **Search:** browse-all category tiles, recent searches, and results split into songs,
+  podcasts, artists and albums with a top result.
+- **Lyrics:** synced, auto-scrolling lyrics (tap a line to jump there) from the free
+  LRCLIB service, cached locally. Plain lyrics when no synced version exists.
+- **Song and artist radio, and autoplay:** start a radio from any song or artist; when the
+  queue ends, similar songs keep playing (Settings › Playback, or the queue).
+- **Listening stats:** top songs, artists and styles, minutes listened, streak and the
+  hours you listen most, over 4 weeks, 6 months, a year or all time. Plus your full play history.
+- **Sound:** crossfade-style fade in/out, volume normalization, and a 6-band equalizer
+  with presets (desktop app; browsers can't apply them).
+- **Player extras:** sleep timer (minutes or end of track), playback speed (separate for
+  podcasts), podcast resume where you left off, ±15/30 s skips for episodes, and the app
+  reopens your last queue and position.
+- **Private session:** listen without adding to your history or recommendations.
+- **Library:** playlists, liked songs, downloads and followed podcasts, sorted and filtered,
+  as a list or a grid. Playlists can be reordered by dragging.
+- **Keyboard shortcuts** (press `?`): space play/pause, Ctrl+←/→ previous/next,
+  Shift+←/→ seek, Ctrl+↑/↓ volume, Ctrl+S shuffle, Ctrl+R repeat, Ctrl+L like.
 
 ## Desktop package
 

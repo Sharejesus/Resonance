@@ -100,18 +100,6 @@ class CatboxUpload(Base):
     uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
-class AuthSession(Base):
-    """An unlocked session (see services/auth_service.py). `id` is the SHA-256 of the token."""
-
-    __tablename__ = "auth_sessions"
-
-    id: Mapped[str] = mapped_column(String, primary_key=True)
-    pin_version: Mapped[str] = mapped_column(String, default="")
-    label: Mapped[str] = mapped_column(String, default="")
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
-    last_seen: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
-
-
 class TrackCode(Base):
     __tablename__ = "track_codes"
 
@@ -149,3 +137,15 @@ class Podcast(Base):
     followed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     last_checked: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     new_episodes: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Lyrics(Base):
+    """Lyrics looked up once per track (found or not), so the lookup isn't repeated."""
+
+    __tablename__ = "lyrics"
+
+    track_id: Mapped[str] = mapped_column(ForeignKey("tracks.id", ondelete="CASCADE"), primary_key=True)
+    synced: Mapped[str] = mapped_column(Text, default="")  # LRC text
+    plain: Mapped[str] = mapped_column(Text, default="")
+    instrumental: Mapped[bool] = mapped_column(Boolean, default=False)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

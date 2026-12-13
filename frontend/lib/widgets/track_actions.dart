@@ -52,127 +52,141 @@ Future<void> showTrackActions(
       void close() => Navigator.of(sheetContext).pop();
       return SafeArea(
         child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ListTile(
-              leading: Artwork(url: track.artworkUrl, icon: track.isEpisode ? Icons.podcasts : Icons.music_note),
-              title: Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-              subtitle: Text([track.subtitle, if (track.code != null) track.code!].join(' · ')),
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.playlist_play),
-              title: const Text('Play next'),
-              onTap: () {
-                close();
-                player.playNext(track);
-                showMessage(context, 'Playing next');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.queue_music),
-              title: const Text('Add to queue'),
-              onTap: () {
-                close();
-                player.addToQueue(track);
-                showMessage(context, 'Added to queue');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.playlist_add),
-              title: const Text('Add to playlist'),
-              onTap: () {
-                close();
-                showAddToPlaylist(context, ref, track);
-              },
-            ),
-            ListTile(
-              leading: Icon(track.liked ? Icons.favorite : Icons.favorite_border),
-              title: Text(track.liked ? 'Remove from Liked' : 'Like'),
-              onTap: () {
-                close();
-                runAction(context, () async => changed(await api.setLiked(track.id, liked: !track.liked)));
-              },
-            ),
-            if (track.downloaded)
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               ListTile(
-                leading: const Icon(Icons.delete_outline),
-                title: const Text('Remove download'),
+                leading: Artwork(url: track.artworkUrl, icon: track.isEpisode ? Icons.podcasts : Icons.music_note),
+                title: Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                subtitle: Text([track.subtitle, if (track.code != null) track.code!].join(' · ')),
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.playlist_play),
+                title: const Text('Play next'),
+                onTap: () {
+                  close();
+                  player.playNext(track);
+                  showMessage(context, 'Playing next');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.queue_music),
+                title: const Text('Add to queue'),
+                onTap: () {
+                  close();
+                  player.addToQueue(track);
+                  showMessage(context, 'Added to queue');
+                },
+              ),
+              if (!track.isEpisode)
+                ListTile(
+                  leading: const Icon(Icons.sensors),
+                  title: const Text('Go to song radio'),
+                  subtitle: const Text('This song, then more like it'),
+                  onTap: () {
+                    close();
+                    player.startRadio(track);
+                  },
+                ),
+              ListTile(
+                leading: const Icon(Icons.playlist_add),
+                title: const Text('Add to playlist'),
+                onTap: () {
+                  close();
+                  showAddToPlaylist(context, ref, track);
+                },
+              ),
+              ListTile(
+                leading: Icon(track.liked ? Icons.favorite : Icons.favorite_border),
+                title: Text(track.liked ? 'Remove from Liked Songs' : 'Save to Liked Songs'),
+                onTap: () {
+                  close();
+                  runAction(context, () async => changed(await api.setLiked(track.id, liked: !track.liked)));
+                },
+              ),
+              if (track.downloaded)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline),
+                  title: const Text('Remove download'),
+                  onTap: () {
+                    close();
+                    runAction(context, () async {
+                      await api.deleteDownload(track.id);
+                      changed(track.copyWith(downloaded: false));
+                    }, success: 'Download removed');
+                  },
+                )
+              else
+                ListTile(
+                  leading: const Icon(Icons.download),
+                  title: const Text('Download'),
+                  onTap: () {
+                    close();
+                    runAction(context, () async {
+                      await api.download(track.id);
+                      refreshTrackLists(ref);
+                    }, success: 'Downloading… see Your Library › Downloads');
+                  },
+                ),
+              if (!track.isEpisode && artist.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.person_outline),
+                  title: Text('Go to $artist'),
+                  onTap: () {
+                    close();
+                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ArtistScreen(name: artist)));
+                  },
+                ),
+              if (track.albumId.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.album_outlined),
+                  title: const Text('Go to album'),
+                  onTap: () {
+                    close();
+                    Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => AlbumScreen(albumId: track.albumId)));
+                  },
+                ),
+              if (track.isEpisode && track.podcastId.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.podcasts),
+                  title: const Text('Go to podcast'),
+                  onTap: () {
+                    close();
+                    Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => PodcastScreen(podcastId: track.podcastId)));
+                  },
+                ),
+              if (playlistName != null && track.code != null)
+                ListTile(
+                  leading: const Icon(Icons.remove_circle_outline),
+                  title: const Text('Remove from this playlist'),
+                  onTap: () {
+                    close();
+                    runAction(context, () async {
+                      await api.removeFromPlaylist(playlistName, track.code!);
+                      refreshTrackLists(ref);
+                      ref.invalidate(playlistProvider(playlistName));
+                      onChanged?.call();
+                    });
+                  },
+                ),
+              ListTile(
+                leading: const Icon(Icons.not_interested),
+                title: const Text('Not interested'),
+                subtitle: const Text('Show less like this in For You'),
                 onTap: () {
                   close();
                   runAction(context, () async {
-                    await api.deleteDownload(track.id);
-                    changed(track.copyWith(downloaded: false));
-                  }, success: 'Download removed');
-                },
-              )
-            else
-              ListTile(
-                leading: const Icon(Icons.download),
-                title: const Text('Download'),
-                onTap: () {
-                  close();
-                  runAction(context, () async {
-                    await api.download(track.id);
-                    refreshTrackLists(ref);
-                  }, success: 'Downloading… see Library › Downloads');
-                },
-              ),
-            if (!track.isEpisode && artist.isNotEmpty)
-              ListTile(
-                leading: const Icon(Icons.person_outline),
-                title: Text('Go to $artist'),
-                onTap: () {
-                  close();
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ArtistScreen(name: artist)));
-                },
-              ),
-            if (track.albumId.isNotEmpty)
-              ListTile(
-                leading: const Icon(Icons.album_outlined),
-                title: const Text('Go to album'),
-                onTap: () {
-                  close();
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AlbumScreen(albumId: track.albumId)));
-                },
-              ),
-            if (track.isEpisode && track.podcastId.isNotEmpty)
-              ListTile(
-                leading: const Icon(Icons.podcasts),
-                title: const Text('Go to podcast'),
-                onTap: () {
-                  close();
-                  Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => PodcastScreen(podcastId: track.podcastId)));
-                },
-              ),
-            if (playlistName != null && track.code != null)
-              ListTile(
-                leading: const Icon(Icons.remove_circle_outline),
-                title: const Text('Remove from this playlist'),
-                onTap: () {
-                  close();
-                  runAction(context, () async {
-                    await api.removeFromPlaylist(playlistName, track.code!);
-                    refreshTrackLists(ref);
-                    ref.invalidate(playlistProvider(playlistName));
+                    await api.notInterested(track.id);
+                    ref.read(recommendationsProvider.notifier).dropTrack(track.id);
                     onChanged?.call();
-                  });
+                  }, success: "Got it. You'll see less like this.");
                 },
               ),
-            ListTile(
-              leading: const Icon(Icons.not_interested),
-              title: const Text('Not interested'),
-              subtitle: const Text('Show less like this in For You'),
-              onTap: () {
-                close();
-                runAction(context, () async {
-                  await api.notInterested(track.id);
-                  ref.read(recommendationsProvider.notifier).dropTrack(track.id);
-                  onChanged?.call();
-                }, success: "Got it. You'll see less like this.");
-              },
-            ),
-          ]),
+            ],
+          ),
         ),
       );
     },
@@ -188,23 +202,26 @@ Future<void> showAddToPlaylist(BuildContext context, WidgetRef ref, Track track)
     showDragHandle: true,
     useRootNavigator: true,
     builder: (sheetContext) => SafeArea(
-      child: ListView(shrinkWrap: true, children: [
-        ListTile(
-          leading: const Icon(Icons.add),
-          title: const Text('New playlist'),
-          onTap: () async {
-            final name = await promptForText(sheetContext, title: 'New playlist', label: 'Name');
-            if (name != null && sheetContext.mounted) Navigator.of(sheetContext).pop('+$name');
-          },
-        ),
-        for (final p in playlists)
+      child: ListView(
+        shrinkWrap: true,
+        children: [
           ListTile(
-            leading: const Icon(Icons.queue_music),
-            title: Text(p.name),
-            subtitle: Text('${p.trackCount} tracks'),
-            onTap: () => Navigator.of(sheetContext).pop(p.name),
+            leading: const Icon(Icons.add),
+            title: const Text('New playlist'),
+            onTap: () async {
+              final name = await promptForText(sheetContext, title: 'New playlist', label: 'Name');
+              if (name != null && sheetContext.mounted) Navigator.of(sheetContext).pop('+$name');
+            },
           ),
-      ]),
+          for (final p in playlists)
+            ListTile(
+              leading: const Icon(Icons.queue_music),
+              title: Text(p.name),
+              subtitle: Text('${p.trackCount} tracks'),
+              onTap: () => Navigator.of(sheetContext).pop(p.name),
+            ),
+        ],
+      ),
     ),
   );
   if (chosen == null || !context.mounted) return;
@@ -220,7 +237,12 @@ Future<void> showAddToPlaylist(BuildContext context, WidgetRef ref, Track track)
   }, success: 'Added to $name');
 }
 
-Future<String?> promptForText(BuildContext context, {required String title, required String label, String initial = ''}) {
+Future<String?> promptForText(
+  BuildContext context, {
+  required String title,
+  required String label,
+  String initial = '',
+}) {
   final controller = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
