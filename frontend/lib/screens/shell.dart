@@ -20,6 +20,7 @@ import 'player/player_screen.dart';
 import 'player/queue_sheet.dart';
 import 'settings/settings_screen.dart';
 import 'shell_nav.dart';
+import '../widgets/welcome_dialog.dart';
 
 /// Width from which the desktop layout (sidebar + player bar) is used.
 const wideLayoutWidth = 900.0;
@@ -65,24 +66,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   Future<void> _showDisclaimerIfNeeded() async {
     if (ref.read(disclaimerAcceptedProvider)) return;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.headphones),
-        title: const Text('Welcome to Resonance'),
-        content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: const Text(disclaimerText)),
-        actions: [
-          FilledButton(
-            onPressed: () {
-              ref.read(disclaimerAcceptedProvider.notifier).accept();
-              Navigator.of(dialogContext).pop();
-            },
-            child: const Text('Got it'),
-          ),
-        ],
-      ),
-    );
+    await showWelcome(context, onAccept: () => ref.read(disclaimerAcceptedProvider.notifier).accept());
   }
 
   void _selectTab(int index) {

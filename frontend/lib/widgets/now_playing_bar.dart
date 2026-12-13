@@ -74,6 +74,7 @@ class NowPlayingBar extends ConsumerWidget {
                           ],
                         ),
                       ),
+                      DownloadButton(track: track, size: 20),
                       AddToPlaylistButton(track: track, size: 20),
                       LikeButton(track: track, size: 20),
                     ],

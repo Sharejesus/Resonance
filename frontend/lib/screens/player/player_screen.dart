@@ -271,19 +271,7 @@ class _ExtraControls extends ConsumerWidget {
             icon: const Icon(Icons.sensors, color: Colors.white70),
             onPressed: () => ref.read(playerProvider.notifier).startRadio(track),
           ),
-        IconButton(
-          tooltip: track.downloaded ? 'Downloaded' : 'Download',
-          icon: Icon(
-            track.downloaded ? Icons.arrow_circle_down : Icons.download_for_offline_outlined,
-            color: track.downloaded ? scheme.primary : Colors.white70,
-          ),
-          onPressed: track.downloaded
-              ? null
-              : () => runAction(context, () async {
-                  await ref.read(apiProvider).download(track.id);
-                  refreshTrackLists(ref);
-                }, success: 'Downloading… see Your Library › Downloads'),
-        ),
+        DownloadButton(track: track),
         IconButton(
           tooltip: 'Queue',
           icon: const Icon(Icons.queue_music, color: Colors.white70),
@@ -394,6 +382,35 @@ class AddToPlaylistButton extends ConsumerWidget {
     icon: const Icon(Icons.playlist_add),
     onPressed: () => showAddToPlaylist(context, ref, track),
   );
+}
+
+/// Downloads [track] (MP3 into ~/.resonance/downloads); filled in once it's downloaded.
+class DownloadButton extends ConsumerWidget {
+  const DownloadButton({super.key, required this.track, this.size = 24});
+
+  final Track track;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The player keeps its own copy of the track; ask the queue for the latest state.
+    final current = ref.watch(playerProvider.select((s) => s.current));
+    final downloaded = track.downloaded || (current?.id == track.id && current!.downloaded);
+    return IconButton(
+      tooltip: downloaded ? 'Downloaded' : 'Download',
+      iconSize: size,
+      icon: Icon(
+        downloaded ? Icons.download_done_rounded : Icons.download_for_offline_outlined,
+        color: downloaded ? Theme.of(context).colorScheme.primary : null,
+      ),
+      onPressed: downloaded
+          ? null
+          : () => runAction(context, () async {
+              await ref.read(apiProvider).download(track.id);
+              refreshTrackLists(ref);
+            }, success: 'Downloading… see Your Library › Downloads'),
+    );
+  }
 }
 
 class LikeButton extends ConsumerWidget {

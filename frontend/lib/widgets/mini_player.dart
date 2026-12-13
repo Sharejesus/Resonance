@@ -65,6 +65,7 @@ class MiniPlayer extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    DownloadButton(track: track),
                     AddToPlaylistButton(track: track),
                     LikeButton(track: track),
                     state.loading

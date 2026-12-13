@@ -86,7 +86,8 @@ void main() {
   testWidgets('first launch shows the personal-use disclaimer once', (tester) async {
     await pumpApp(tester, acceptedDisclaimer: false);
     expect(find.textContaining('personal-use player'), findsOneWidget);
-    await tester.tap(find.text('Got it'));
+    await tester.ensureVisible(find.text('Get started'));
+    await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
     expect(find.textContaining('personal-use player'), findsNothing);
     final prefs = await SharedPreferences.getInstance();
