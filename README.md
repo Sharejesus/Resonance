@@ -58,7 +58,12 @@ Optional environment variables for the backend:
   Home has quick picks, "Made for you" mixes (Daily Mix, On Repeat, More Like This,
   Discover, New Episodes) and recently played.
 - **Search:** browse-all category tiles, recent searches, and results split into songs,
-  podcasts, artists and albums with a top result.
+  podcasts, artists and albums with a top result. Songs are ranked like a streaming
+  service: matches first, then the most popular (the same song found on several sources is
+  merged and counts as more popular), then adapted to you. Songs and artists you play a
+  lot, especially recently, and songs you liked move up; songs you skip or marked "not
+  interested" move down. Covers, live and sped-up versions sink unless you search for them
+  (see `backend/services/search_rank.py`).
 - **Lyrics:** synced, auto-scrolling lyrics (tap a line to jump there) from the free
   LRCLIB service, cached locally. Plain lyrics when no synced version exists.
 - **Song and artist radio, and autoplay:** start a radio from any song or artist; when the

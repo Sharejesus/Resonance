@@ -34,6 +34,7 @@ from models.schemas import (
     Suggestion,
     TrackOut,
 )
+from services import search_rank
 from services import yt_dlp_service as ytdlp
 from services.storage_service import (
     parse_date,
@@ -442,8 +443,10 @@ async def _source_songs(query: str, source: str, limit: int) -> list[dict[str, A
 
 
 async def search_song_dicts(
-    query: str, sources: list[str] | None = None, limit: int = 15
+    query: str, sources: list[str] | None = None, limit: int = 15, you: search_rank.Taste | None = None
 ) -> tuple[list[dict[str, Any]], list[str]]:
+    """Songs from every source, merged and ranked (see search_rank): relevant, then popular,
+    then adapted to `you` (the listener's history) when given."""
     sources = sources or ["catalog", "youtube", "soundcloud"]
     jobs: dict[str, Awaitable[list[dict[str, Any]]]] = {}
     if "catalog" in sources or "spotify" in sources:
@@ -466,7 +469,7 @@ async def search_song_dicts(
         # YouTube Music's search page is frequently empty or blocked for scripted clients;
         # the plain YouTube search already covers the same catalogue, so don't report it.
         failed.remove("ytmusic")
-    return dedupe_tracks(_interleave(groups)), failed
+    return search_rank.rank(query, search_rank.merge_sources(groups), len(groups), you), failed
 
 
 def _artist_id(name: str) -> str:
@@ -526,12 +529,14 @@ async def search_albums(query: str, limit: int = 12) -> list[AlbumOut]:
     return await cached(_search_cache, f"albums:{query.lower()}", run)
 
 
-async def search_artists(query: str, song_dicts: list[dict[str, Any]] | None = None) -> list[ArtistOut]:
+async def search_artists(
+    query: str, song_dicts: list[dict[str, Any]] | None = None, you: search_rank.Taste | None = None
+) -> list[ArtistOut]:
     if song_dicts is None:
-        song_dicts, _ = await search_song_dicts(query)
+        song_dicts, _ = await search_song_dicts(query, you=you)
     artists = artists_from_tracks(song_dicts)
-    q = _norm(query)
-    artists.sort(key=lambda a: (q not in _norm(a.name), _norm(a.name) != q))
+    order = search_rank.artist_order(query, (a.name for a in artists), you)
+    artists.sort(key=lambda a: order[a.name], reverse=True)
     return artists
 
 
@@ -810,11 +815,12 @@ async def search_all(
         return results
 
     async def songs_and_artists() -> None:
-        dicts, failed = await search_song_dicts(query, sources)
+        you = search_rank.taste(session)
+        dicts, failed = await search_song_dicts(query, sources, you=you)
         results.failed_sources += failed
         results.songs = tracks_out(session, [upsert_track(session, d) for d in dicts])
         if kind in {"all", "artists"}:
-            results.artists = await search_artists(query, dicts)
+            results.artists = await search_artists(query, dicts, you)
 
     async def podcasts() -> None:
         results.podcasts = await search_podcasts(session, query)

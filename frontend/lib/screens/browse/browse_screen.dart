@@ -260,10 +260,18 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> with SingleTickerPr
     ),
   );
 
+  static String _bare(String text) => text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '');
+
+  static bool _searchedFor(String artist, String query) {
+    final a = _bare(artist), q = _bare(query);
+    return a.isNotEmpty && q.length >= 2 && (a == q || (a.startsWith(q) && q.length * 2 >= a.length));
+  }
+
   Widget _songs(SearchResults r) {
     final songs = r.songs.where(_keep).toList();
     if (songs.isEmpty) return const MessageView(icon: Icons.music_off, message: 'No songs match these filters.');
-    final top = r.artists.firstOrNull;
+    // Like Spotify: an artist is the top result only when you searched for that artist.
+    final top = r.artists.where((a) => _searchedFor(a.name, r.query)).firstOrNull;
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 140),
       itemCount: songs.length + (top == null ? 0 : 1),
