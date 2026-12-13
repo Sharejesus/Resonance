@@ -161,9 +161,9 @@ cd frontend && flutter analyze && flutter test
   are encrypted with a local key first (see above), so nobody else can download or play
   them. `sources.json` records each track's encrypted `catbox_url` (or `catbox_urls` when
   split) next to its `cache_path`.
-- **Neutral source labels.** To follow the no-logos/no-trademarks rule, the UI labels
-  sources generically: Catalog (Spotify, Deezer or iTunes), Video (YouTube), Cloud
-  (SoundCloud), and Feed (RSS).
+- **Source names.** The spec asked for generic source labels; the app names the actual
+  service instead (YouTube, SoundCloud, Deezer, iTunes, Spotify, RSS), as plain text with
+  no logos.
 - **Native desktop apps instead of Tauri.** Tauri wraps web front-ends; Flutter builds
   native desktop apps directly, so the desktop packages are Flutter's own (see Desktop
   package). Only the Linux `.deb` is built; Flutter ↔ backend uses REST on localhost,

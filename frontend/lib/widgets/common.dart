@@ -28,12 +28,16 @@ String formatDate(DateTime date) {
   return date.year == now.year ? base : '$base, ${date.year}';
 }
 
-/// Neutral source labels: the UI deliberately avoids third-party names and logos.
+/// The name of the service a track comes from (plain text, no logos).
 String sourceLabel(String platform) => switch (platform) {
-  'catalog' || 'spotify' || 'deezer' || 'itunes' => 'Catalog',
-  'youtube' => 'Video',
-  'soundcloud' => 'Cloud',
-  'rss' => 'Feed',
+  // The search filter for song catalogs: Deezer, else iTunes (Spotify only with API keys).
+  'catalog' => 'Deezer / iTunes',
+  'spotify' => 'Spotify',
+  'deezer' => 'Deezer',
+  'itunes' => 'iTunes',
+  'youtube' => 'YouTube',
+  'soundcloud' => 'SoundCloud',
+  'rss' => 'RSS',
   'local' => 'On device',
   _ => 'Web',
 };
