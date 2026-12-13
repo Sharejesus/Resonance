@@ -27,6 +27,8 @@ class TrackOut(BaseModel):
     downloaded: bool = False
     cached: bool = False
     code: str | None = None
+    # Same value for every copy of one song (catalog, video...): the app's queue skips copies.
+    song_key: str = ""
 
 
 class PodcastOut(BaseModel):

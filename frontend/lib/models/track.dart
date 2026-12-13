@@ -32,6 +32,7 @@ class Track {
     this.downloaded = false,
     this.cached = false,
     this.code,
+    this._songKey = '',
   });
 
   factory Track.fromJson(Json json) => Track(
@@ -53,6 +54,7 @@ class Track {
     downloaded: _bool(json['downloaded']),
     cached: _bool(json['cached']),
     code: json['code'] is String ? json['code']! as String : null,
+    songKey: _str(json['song_key']),
   );
 
   final String id;
@@ -73,6 +75,14 @@ class Track {
   final bool downloaded;
   final bool cached;
   final String? code;
+  final String _songKey;
+
+  /// The same for every copy of one song (the catalog's, a video...), from the backend;
+  /// falls back to the id for tracks saved before it existed.
+  String get songKey => _songKey.isNotEmpty ? _songKey : 'id:$id';
+
+  /// Another copy of the same song (or the same track).
+  bool sameSong(Track other) => songKey == other.songKey;
 
   bool get isEpisode => kind == TrackKind.episode;
 
@@ -96,6 +106,7 @@ class Track {
     'downloaded': downloaded,
     'cached': cached,
     'code': code,
+    'song_key': _songKey,
   };
 
   String get subtitle => isEpisode ? (podcastName.isNotEmpty ? podcastName : artist) : artist;
@@ -119,6 +130,7 @@ class Track {
     downloaded: downloaded ?? this.downloaded,
     cached: cached,
     code: code,
+    songKey: _songKey,
   );
 
   @override

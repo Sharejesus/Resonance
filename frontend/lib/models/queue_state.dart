@@ -43,7 +43,21 @@ class QueueState {
         unshuffled: unshuffled ?? this.unshuffled,
       );
 
+  /// Whether the queue already holds this song (any copy of it).
+  bool hasSong(Track track) => tracks.any(track.sameSong);
+
+  /// Loads [list], keeping one copy of each song: the one at [start] if it has copies.
   QueueState load(List<Track> list, int start, {Random? random}) {
+    if (list.isNotEmpty) {
+      final first = list[start.clamp(0, list.length - 1)];
+      final seen = <String>{};
+      final kept = [
+        for (final t in list)
+          if (seen.add(t.songKey)) t.sameSong(first) ? first : t,
+      ];
+      list = kept;
+      start = kept.indexOf(first);
+    }
     final base = QueueState(tracks: List.unmodifiable(list), index: start, repeat: repeat);
     final startsWithEpisode = list.isNotEmpty && list[start].isEpisode;
     if (shuffle && !startsWithEpisode) return base._shuffled(random ?? Random());
@@ -104,16 +118,22 @@ class QueueState {
     return copyWith(repeat: next);
   }
 
+  /// Puts [track] after the current one. A song already queued (any copy) is moved there
+  /// instead of added twice; the song that is playing stays where it is.
   QueueState insertNext(Track track) {
-    final list = [...tracks]..remove(track);
+    final existing = tracks.indexWhere(track.sameSong);
+    if (existing >= 0 && existing == index) return this;
+    final list = [...tracks];
+    if (existing >= 0) list.removeAt(existing);
     final cur = current;
     final curIndex = cur == null ? -1 : list.indexOf(cur);
     list.insert(curIndex + 1, track);
     return copyWith(tracks: List.unmodifiable(list), index: curIndex < 0 ? 0 : curIndex);
   }
 
+  /// Adds [track] at the end unless the song (any copy) is already queued.
   QueueState append(Track track) {
-    if (tracks.contains(track)) return this;
+    if (hasSong(track)) return this;
     return copyWith(tracks: List.unmodifiable([...tracks, track]), index: index < 0 ? 0 : index);
   }
 

@@ -112,3 +112,17 @@ def test_duplicates_saved_earlier_are_removed(client) -> None:
     body = client.get("/library/playlists/Old").json()
     assert [t["id"] for t in body["tracks"]] == ["dz:1", "dz:2"] and body["missing_codes"] == ["RSN-GONE0"]
     assert json.loads(path.read_text())["tracks"] == [codes[0], codes[1], "RSN-GONE0"]
+
+
+def test_tracks_carry_a_song_key_shared_by_copies(client) -> None:
+    _add(CATALOG, VIDEO, OTHER)
+    _play(client, "dz:1")
+    _play(client, "dz:2")
+    _play(client, "yt:1")
+    keys = {t["id"]: t["song_key"] for t in client.get("/playback/history", params={"limit": 50}).json()}
+    with session_scope() as session:
+        from models.db import Track
+        from services.storage_service import track_out
+
+        assert track_out(session, session.get(Track, "dz:1")).song_key == keys["yt:1"]
+    assert keys["yt:1"] != keys["dz:2"]

@@ -77,4 +77,37 @@ void main() {
 
     expect(q.removeAt(q.index), same(q), reason: 'the controller handles removing the current track');
   });
+
+  group('copies of one song (catalog + video) count once', () {
+    Track copy(String id, String key) => Track(id: id, kind: TrackKind.song, title: id, songKey: key);
+    final catalog = copy('dz:1', 'daftpunk:instantcrush');
+    final video = copy('yt:1', 'daftpunk:instantcrush');
+    final other = copy('dz:2', 'daftpunk:getlucky');
+
+    test('loading a list keeps one copy, the one tapped', () {
+      final q = const QueueState().load([catalog, other, video], 2);
+      expect(q.tracks, [video, other]);
+      expect(q.current, video);
+    });
+
+    test('add to queue skips a song already queued', () {
+      final q = const QueueState().load([catalog, other], 0);
+      expect(q.hasSong(video), isTrue);
+      expect(q.append(video), same(q));
+      expect(q.append(copy('dz:3', 'x:y')).tracks, hasLength(3));
+    });
+
+    test('play next moves a queued copy instead of adding it twice', () {
+      final third = copy('dz:3', 'daftpunk:veridisquo');
+      final q = const QueueState().load([other, third, catalog], 0).insertNext(video);
+      expect(q.tracks, [other, video, third]);
+      expect(q.current, other);
+      expect(q.insertNext(copy('yt:2', 'daftpunk:getlucky')), same(q), reason: 'already playing');
+    });
+
+    test('tracks saved without a key fall back to their id', () {
+      expect(song('a').songKey, 'id:a');
+      expect(Track.fromJson(catalog.toJson()).songKey, catalog.songKey);
+    });
+  });
 }

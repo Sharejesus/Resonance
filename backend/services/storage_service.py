@@ -94,6 +94,7 @@ def track_out(session: Session, track: Track, liked_keys: set[tuple[str, str]] |
 
     if liked_keys is None:
         liked_keys = _liked_keys(session)
+    key = track_key(track)
     code = session.scalar(select(TrackCode.code).where(TrackCode.track_id == track.id))
     return TrackOut(
         id=track.id,
@@ -110,10 +111,11 @@ def track_out(session: Session, track: Track, liked_keys: set[tuple[str, str]] |
         genre=track.genre,
         published_at=track.published_at,
         quality_kbps=track.quality_kbps,
-        liked=track.liked or track_key(track) in liked_keys,
+        liked=track.liked or key in liked_keys,
         downloaded=downloaded_path(session, track.id) is not None,
         cached=cached_path(session, track.id) is not None,
         code=code,
+        song_key=":".join(key),
     )
 
 

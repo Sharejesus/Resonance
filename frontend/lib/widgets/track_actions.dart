@@ -66,8 +66,7 @@ Future<void> showTrackActions(
                 title: const Text('Play next'),
                 onTap: () {
                   close();
-                  player.playNext(track);
-                  showMessage(context, 'Playing next');
+                  showMessage(context, player.playNext(track) ? 'Playing next' : 'Already playing');
                 },
               ),
               ListTile(
@@ -75,8 +74,7 @@ Future<void> showTrackActions(
                 title: const Text('Add to queue'),
                 onTap: () {
                   close();
-                  player.addToQueue(track);
-                  showMessage(context, 'Added to queue');
+                  showMessage(context, player.addToQueue(track) ? 'Added to queue' : 'Already in queue');
                 },
               ),
               if (!track.isEpisode)

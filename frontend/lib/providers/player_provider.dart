@@ -157,22 +157,29 @@ class PlayerController extends Notifier<PlayerViewState> {
     await _playCurrent();
   }
 
-  void playNext(Track track) {
+  /// Returns false when the song is the one playing right now (nothing to do).
+  bool playNext(Track track) {
     if (state.queue.isEmpty) {
       unawaited(playTrack(track));
-      return;
+      return true;
     }
-    state = state.copyWith(queue: state.queue.insertNext(track));
+    final updated = state.queue.insertNext(track);
+    if (identical(updated, state.queue)) return false;
+    state = state.copyWith(queue: updated);
     _syncSessionControls();
+    return true;
   }
 
-  void addToQueue(Track track) {
+  /// Returns false when the song (any copy of it) is already in the queue.
+  bool addToQueue(Track track) {
     if (state.queue.isEmpty) {
       unawaited(playTrack(track));
-      return;
+      return true;
     }
+    if (state.queue.hasSong(track)) return false;
     state = state.copyWith(queue: state.queue.append(track));
     _syncSessionControls();
+    return true;
   }
 
   Future<void> removeAt(int index) async {
@@ -358,7 +365,7 @@ class PlayerController extends Notifier<PlayerViewState> {
         limit: 20,
         exclude: queued.length > 200 ? queued.sublist(queued.length - 200) : queued,
       );
-      final fresh = similar.where((t) => !state.queue.tracks.contains(t)).toList();
+      final fresh = similar.where((t) => !state.queue.hasSong(t)).toList();
       if (fresh.isEmpty) return false;
       var queue = state.queue;
       for (final t in fresh) {
