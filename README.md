@@ -9,29 +9,15 @@ and keeps everything in a hidden `~/.resonance/` folder.
 
 ## Install
 
-**macOS, Linux, or Git Bash on Windows** — copy this into a terminal:
+**Linux (Debian/Ubuntu, x86_64)** — copy this into a terminal:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Sharejesus/Resonance/main/install.sh | bash
 ```
 
-**Windows PowerShell** — copy this into PowerShell:
-
-```powershell
-irm https://raw.githubusercontent.com/Sharejesus/Resonance/main/install.ps1 | iex
-```
-
-What it does on each system:
-
-| System | What happens | What you need first |
-|---|---|---|
-| Linux (Debian/Ubuntu, x86_64) | Downloads the newest `.deb` from `releases/` and installs it with `apt` (asks for your sudo password) | `curl`, `sudo` |
-| macOS | Clones this repo to `~/.resonance-src`, builds the app locally, and copies `Resonance.app` to `/Applications` | Xcode + command line tools, CocoaPods, Flutter 3.50+, Python 3.11+, git |
-| Windows (PowerShell or Git Bash) | Clones this repo, builds the installer locally, and installs it for the current user | Git for Windows (includes Git Bash, which the build uses), Flutter 3.50+ with the Visual Studio "Desktop development with C++" workload, Python 3.11+, Inno Setup 6 |
-
-Run the same command again to update. Set `RESONANCE_SRC` to clone somewhere other
-than `~/.resonance-src`. The scripts are [`install.sh`](install.sh) and [`install.ps1`](install.ps1)
-(in PowerShell on macOS/Linux, `install.ps1` just runs `install.sh`).
+It downloads the newest `.deb` from `releases/` and installs it with `apt` (asks for your
+sudo password). It needs `curl` and `sudo`. Run the same command again to update. The
+script is [`install.sh`](install.sh).
 
 ## Run it
 
@@ -59,7 +45,7 @@ Optional environment variables for the backend:
 
 | Variable | Purpose |
 |---|---|
-| `RESONANCE_HOME` | Data folder (default `~/.resonance`, or `%APPDATA%\.resonance` on Windows) |
+| `RESONANCE_HOME` | Data folder (default `~/.resonance`) |
 | `RESONANCE_TOKEN` | Legacy shared secret: also accepted as a bearer token, and lets network devices in without a PIN |
 | `RESONANCE_HOST` | Listening address. Default: `127.0.0.1`, or all interfaces when home-network access is on |
 | `RESONANCE_YTDLP` | Command to run yt-dlp (default: the installed Python module) |
@@ -100,34 +86,20 @@ computer's backend.
   - Without a PIN, or with the switch off, any other device is refused.
   - The connection is plain HTTP, so only use it on a network you trust.
 - **Forgot the PIN?** On the computer running Resonance, quit Resonance and delete
-  `auth.json` from the data folder (`~/.resonance`, or `%APPDATA%\.resonance` on Windows).
-  That turns the lock off; set up a new PIN in Settings. On Linux and macOS you can instead
-  run the backend with `--set-pin` (choose a new PIN) or `--remove-pin`, e.g.
-  `/opt/resonance/backend/resonance-backend --set-pin`, or on macOS
-  `/Applications/Resonance.app/Contents/Resources/backend/resonance-backend --set-pin`.
+  `auth.json` from the data folder (`~/.resonance`). That turns the lock off; set up a new
+  PIN in Settings. You can instead run the backend with `--set-pin` (choose a new PIN) or
+  `--remove-pin`, e.g. `/opt/resonance/backend/resonance-backend --set-pin`.
 
-## Desktop packages
+## Desktop package
 
-Installers live in `releases/`. Each one bundles the app with the backend frozen by
+The installer lives in `releases/`. It bundles the app with the backend frozen by
 PyInstaller, so no Python is needed. The app starts that backend on port 8090 when nothing
-is answering there, and the backend exits when the app does.
+is answering there, and the backend exits when the app does. It includes the web app.
 
-| Platform | Build | Output |
-|---|---|---|
-| Linux (Ubuntu 24.04+/Debian 13+) | `packaging/linux/build_deb.sh` | `resonance_<v>_amd64.deb` |
-| macOS (Apple Silicon) | `packaging/macos/build_dmg.sh` | `Resonance-<v>-macos-arm64.dmg` |
-| Windows (x64) | `packaging/windows/build_installer.ps1` | `Resonance-<v>-windows-x64-setup.exe` |
-
-Each must be built on its own OS. The **Desktop release** GitHub Actions workflow
-(Actions tab → Desktop release → Run workflow) builds the macOS and Windows installers
-on GitHub's machines and commits them to `releases/`. Every package includes the web app.
-
-- **Linux:** install with `sudo apt install ./resonance_*.deb`. It needs `libmpv2`; build
-  dependencies are `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev`.
-- **macOS:** the app is ad-hoc signed, not notarised. On first launch, right-click
-  Resonance.app → Open, or allow it in System Settings → Privacy & Security.
-- **Windows:** the installer isn't code-signed, so SmartScreen may warn; choose
-  "More info" → "Run anyway".
+- **Build:** `packaging/linux/build_deb.sh` makes `dist/resonance_<v>_amd64.deb`
+  (Ubuntu 24.04+/Debian 13+). Build dependencies are
+  `clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev`.
+- **Install:** `sudo apt install ./resonance_*.deb`. It needs `libmpv2`.
 - **ffmpeg** is only bundled where the OS provides it. Without it, downloads keep their
   original format instead of MP3 320.
 

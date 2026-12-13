@@ -10,7 +10,6 @@ const jobs = [
   ['logo-mark.svg', 'logo-mark.png', 384, 240, 2],
   ['logo-wordmark.svg', 'logo-wordmark.png', 1400, 400, 1],
   ['icon-ios.svg', 'icon-ios-1024.png', 512, 512, 2],
-  ['icon-macos.svg', 'icon-macos-1024.png', 512, 512, 2],
   ['icon-android-foreground.svg', 'icon-android-foreground-1024.png', 512, 512, 2],
 ];
 (async () => {

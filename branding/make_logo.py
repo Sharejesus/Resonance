@@ -78,16 +78,6 @@ icon = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="
 </svg>
 """)
 
-# macOS: Apple's grid puts the rounded square at 824/1024 with a transparent margin.
-(OUT / "icon-macos.svg").write_text(
-    f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  {defs("rsn-mac")}
-  <g transform="translate(50 50) scale(0.8046875)">
-    <rect width="512" height="512" rx="115" fill="url(#rsn-mac-bg)"/>{mark(104, 408, 256, 82, gid="rsn-mac")}
-  </g>
-</svg>
-""")
-
 # Android adaptive icon foreground: the mark alone (flutter_launcher_icons adds a 16% inset,
 # which keeps it inside the 66% safe zone).
 (OUT / "icon-android-foreground.svg").write_text(
