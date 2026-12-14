@@ -73,6 +73,11 @@ Optional environment variables for the backend:
   and playing a list leaves out extra copies. Playlists skip a song
   that's already in them (any copy) and say so; duplicates saved by older versions are
   removed when the playlist is opened.
+- **Add songs from inside a playlist:** like Spotify, the bottom of every playlist has
+  "Let's find something for your playlist" (a song search) and Recommended songs based on
+  the playlist's songs, each with an Add button; the "+" in the playlist's header jumps to
+  the search. Refresh shows other suggestions, and songs already in the playlist (any copy)
+  are never suggested.
 - **Import playlists:** the "+" next to Your Library (or pasting a playlist link into
   search) copies a public playlist or album from Spotify, YouTube Music, YouTube or
   SoundCloud into a new playlist. Spotify playlists need no account or API key; without

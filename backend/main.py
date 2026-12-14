@@ -48,7 +48,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     watcher.cancel()
 
 
-app = FastAPI(title="Resonance", version="1.2.1", lifespan=lifespan)
+app = FastAPI(title="Resonance", version="1.2.2", lifespan=lifespan)
 
 # No website may drive this localhost service from a browser (only local origins pass CORS).
 app.add_middleware(

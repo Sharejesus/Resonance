@@ -6,13 +6,23 @@ import '../../providers/library_providers.dart';
 import '../../providers/player_provider.dart';
 import '../../widgets/collection_page.dart';
 import '../../widgets/common.dart';
+import '../../widgets/playlist_adder.dart';
 import '../../widgets/track_actions.dart';
 import '../../widgets/track_tile.dart';
 
-class PlaylistScreen extends ConsumerWidget {
+class PlaylistScreen extends ConsumerStatefulWidget {
   const PlaylistScreen({super.key, required this.name});
 
   final String name;
+
+  @override
+  ConsumerState<PlaylistScreen> createState() => _PlaylistScreenState();
+}
+
+class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
+  final _adder = GlobalKey<PlaylistAdderState>();
+
+  String get name => widget.name;
 
   Future<void> _rename(BuildContext context, WidgetRef ref) async {
     final newName = await promptForText(context, title: 'Rename playlist', label: 'Name', initial: name);
@@ -48,7 +58,7 @@ class PlaylistScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final playlist = ref.watch(playlistProvider(name));
     if (playlist case AsyncData(:final value)) {
       final tracks = value.tracks;
@@ -63,6 +73,15 @@ class PlaylistScreen extends ConsumerWidget {
         artworkUrl: tracks.where((t) => t.artworkUrl.isNotEmpty).firstOrNull?.artworkUrl ?? '',
         tracks: tracks,
         shuffle: value.type != 'podcast',
+        actions: [
+          if (value.type != 'podcast')
+            IconButton(
+              iconSize: 30,
+              tooltip: 'Add songs',
+              icon: const Icon(Icons.add_circle_outline),
+              onPressed: () => _adder.currentState?.openSearch(),
+            ),
+        ],
         menu: PopupMenuButton<String>(
           icon: const Icon(Icons.more_horiz),
           tooltip: 'More',
@@ -73,14 +92,14 @@ class PlaylistScreen extends ConsumerWidget {
           ],
         ),
         slivers: [
-          if (tracks.isEmpty)
+          if (tracks.isEmpty && value.type == 'podcast')
             const SliverToBoxAdapter(
               child: MessageView(
                 icon: Icons.queue_music,
-                message: 'This playlist is empty. Add songs from any "…" menu.',
+                message: 'This playlist is empty. Add episodes from any "…" menu.',
               ),
             )
-          else
+          else if (tracks.isNotEmpty)
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               sliver: SliverReorderableList(
@@ -105,6 +124,10 @@ class PlaylistScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+            ),
+          if (value.type != 'podcast')
+            SliverToBoxAdapter(
+              child: PlaylistAdder(key: _adder, name: value.name, tracks: tracks),
             ),
         ],
       );
