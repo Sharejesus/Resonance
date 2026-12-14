@@ -144,6 +144,24 @@ def add_track(session: Session, name: str, track_id: str) -> str:
     return code
 
 
+def add_many(session: Session, name: str, track_ids: list[str]) -> tuple[int, int]:
+    """Appends tracks in order, skipping songs already there. Returns (added, skipped)."""
+    codes = [ensure_code(session, i) for i in track_ids]
+    session.flush()
+    with _lock:
+        data = _read(name)
+        before = len(data["tracks"])
+        data["tracks"] = _without_duplicates(session, [*data["tracks"], *codes])
+        _write(data)
+    write_sources_file(session)
+    added = len(data["tracks"]) - before
+    return added, len(codes) - added
+
+
+def exists(name: str) -> bool:
+    return _path(name).exists()
+
+
 def remove_track(name: str, code: str) -> None:
     with _lock:
         data = _read(name)

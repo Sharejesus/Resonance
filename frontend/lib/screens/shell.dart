@@ -21,6 +21,7 @@ import 'player/queue_sheet.dart';
 import 'settings/settings_screen.dart';
 import 'shell_nav.dart';
 import '../widgets/welcome_dialog.dart';
+import '../widgets/playlist_import.dart';
 
 /// Width from which the desktop layout (sidebar + player bar) is used.
 const wideLayoutWidth = 900.0;
@@ -332,9 +333,9 @@ class _Sidebar extends ConsumerWidget {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Create playlist',
+                        tooltip: 'Create or import playlist',
                         icon: const Icon(Icons.add),
-                        onPressed: () => createPlaylist(context, ref),
+                        onPressed: () => showCreateMenu(context, ref),
                       ),
                       IconButton(
                         tooltip: 'Settings',

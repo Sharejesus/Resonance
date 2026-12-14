@@ -100,6 +100,33 @@ class PlaylistSummary {
   final List<String> artworkUrls;
 }
 
+/// Result of importing a playlist from another service (`POST /library/playlists/import`).
+class PlaylistImport {
+  const PlaylistImport({
+    required this.playlist,
+    required this.source,
+    required this.added,
+    required this.duplicates,
+    this.truncated = false,
+  });
+
+  factory PlaylistImport.fromJson(Json json) => PlaylistImport(
+    playlist: Playlist.fromJson(json['playlist'] as Json? ?? const {}),
+    source: json['source'] as String? ?? '',
+    added: (json['added'] as num? ?? 0).toInt(),
+    duplicates: (json['duplicates'] as num? ?? 0).toInt(),
+    truncated: json['truncated'] as bool? ?? false,
+  );
+
+  final Playlist playlist;
+  final String source;
+  final int added;
+  final int duplicates;
+
+  /// The service only shared part of the playlist (Spotify without an API key: 100 songs).
+  final bool truncated;
+}
+
 class Playlist {
   const Playlist({required this.name, required this.type, required this.tracks, required this.codes});
 

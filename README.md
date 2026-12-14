@@ -73,6 +73,13 @@ Optional environment variables for the backend:
   and playing a list leaves out extra copies. Playlists skip a song
   that's already in them (any copy) and say so; duplicates saved by older versions are
   removed when the playlist is opened.
+- **Import playlists:** the "+" next to Your Library (or pasting a playlist link into
+  search) copies a public playlist or album from Spotify, YouTube Music, YouTube or
+  SoundCloud into a new playlist. Spotify playlists need no account or API key; without
+  `SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET` Spotify only shares the first 100 songs, with
+  them the whole playlist is imported. Other services import up to 1000 songs. Duplicate
+  songs are skipped, and the songs play from YouTube/SoundCloud like any other search
+  result (see `backend/services/import_service.py`).
 - **Lyrics:** synced, auto-scrolling lyrics (tap a line to jump there) from the free
   LRCLIB service, cached locally. Plain lyrics when no synced version exists.
 - **Song and artist radio, and autoplay:** start a radio from any song or artist; when the

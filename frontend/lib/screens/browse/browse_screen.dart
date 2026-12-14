@@ -10,6 +10,7 @@ import '../../providers/playback_settings.dart';
 import '../../widgets/collection_page.dart';
 import '../../widgets/common.dart';
 import '../../widgets/global_search_bar.dart';
+import '../../widgets/playlist_import.dart';
 import '../../widgets/track_tile.dart';
 import 'album_screen.dart';
 import 'artist_screen.dart';
@@ -250,6 +251,17 @@ class _BrowseScreenState extends ConsumerState<BrowseScreen> with SingleTickerPr
     onRetry: () => ref.invalidate(searchProvider(query)),
     builder: (r) => Column(
       children: [
+        if (isPlaylistLink(query))
+          MaterialBanner(
+            leading: const Icon(Icons.playlist_add),
+            content: const Text('This is a playlist link. Import it to keep all its songs in Your Library.'),
+            actions: [
+              FilledButton(
+                onPressed: () => importPlaylist(context, ref, url: query),
+                child: const Text('Import playlist'),
+              ),
+            ],
+          ),
         if (r.failedSources.isNotEmpty)
           MaterialBanner(
             content: const Text('Some sources are unavailable right now; showing what we found.'),

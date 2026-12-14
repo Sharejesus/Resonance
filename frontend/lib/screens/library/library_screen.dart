@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../providers/library_providers.dart';
 import '../../widgets/library_items.dart';
 import '../settings/settings_screen.dart';
+import '../../widgets/playlist_import.dart';
 
 class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
@@ -63,9 +64,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         },
                       ),
                       IconButton(
-                        tooltip: 'Create playlist',
+                        tooltip: 'Create or import playlist',
                         icon: const Icon(Icons.add),
-                        onPressed: () => createPlaylist(context, ref),
+                        onPressed: () => showCreateMenu(context, ref),
                       ),
                       IconButton(
                         tooltip: 'Settings',

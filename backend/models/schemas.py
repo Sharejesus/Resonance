@@ -136,6 +136,11 @@ class PlaylistAddIn(BaseModel):
     track_id: str
 
 
+class PlaylistImportIn(BaseModel):
+    url: str = Field(min_length=8, max_length=500)
+    name: str = Field(default="", max_length=120)
+
+
 class PlaylistSummary(BaseModel):
     name: str
     type: str
@@ -149,6 +154,15 @@ class PlaylistOut(BaseModel):
     tracks: list[TrackOut]
     codes: list[str]
     missing_codes: list[str] = Field(default_factory=list)
+
+
+class PlaylistImportOut(BaseModel):
+    playlist: PlaylistOut
+    source: str
+    added: int
+    duplicates: int
+    # The service only showed part of a long playlist (Spotify without API keys: 100 songs).
+    truncated: bool = False
 
 
 class SourceEntry(BaseModel):

@@ -12,6 +12,8 @@ from database import get_session
 from models.db import Track
 from models.schemas import (
     PlaylistAddIn,
+    PlaylistImportIn,
+    PlaylistImportOut,
     PlaylistIn,
     PlaylistOut,
     PlaylistSummary,
@@ -20,7 +22,7 @@ from models.schemas import (
     TrackOut,
 )
 from routes.playback import recent
-from services import playlist_service, recommend_service
+from services import import_service, playlist_service, recommend_service
 from services.playlist_service import PlaylistError
 from services.storage_service import source_entries, track_for_code, track_out
 
@@ -74,6 +76,25 @@ def delete(name: str) -> Response:
     except PlaylistError as exc:
         raise _err(exc) from exc
     return Response(status_code=204)
+
+
+@router.post("/playlists/import", response_model=PlaylistImportOut, status_code=201)
+async def import_playlist(body: PlaylistImportIn, session: Session = Depends(get_session)) -> PlaylistImportOut:
+    """Copy a Spotify, YouTube Music, YouTube or SoundCloud playlist (or album) into a new playlist."""
+    try:
+        result = await import_service.import_playlist(session, body.url, body.name.strip())
+        session.commit()
+    except import_service.ImportFailed as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except PlaylistError as exc:
+        raise _err(exc) from exc
+    return PlaylistImportOut(
+        playlist=playlist_service.get_playlist(session, result.name),
+        source=result.source,
+        added=result.added,
+        duplicates=result.duplicates,
+        truncated=result.truncated,
+    )
 
 
 @router.post("/playlists/{name}/tracks", response_model=PlaylistOut)

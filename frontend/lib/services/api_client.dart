@@ -187,6 +187,16 @@ class ApiClient {
   Future<Playlist> createPlaylist(String name, String type) async =>
       Playlist.fromJson(await _json('POST', '/library/playlists', body: {'name': name, 'type': type}));
 
+  /// Copies a Spotify / YouTube Music / YouTube / SoundCloud playlist into a new playlist.
+  Future<PlaylistImport> importPlaylist(String url, {String name = ''}) async => PlaylistImport.fromJson(
+    await _json(
+      'POST',
+      '/library/playlists/import',
+      body: {'url': url, 'name': name},
+      timeout: const Duration(minutes: 4),
+    ),
+  );
+
   Future<void> deletePlaylist(String name) async => _send('DELETE', '/library/playlists/${_seg(name)}');
 
   Future<Playlist> renamePlaylist(String name, String newName) async =>
