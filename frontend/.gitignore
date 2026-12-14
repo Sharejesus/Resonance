@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Linux only: Flutter tooling can recreate these; never commit them.
+/android/
+/ios/
