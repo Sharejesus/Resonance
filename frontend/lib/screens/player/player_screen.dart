@@ -455,10 +455,8 @@ class _PlayerProgressState extends ConsumerState<PlayerProgress> {
 
   @override
   Widget build(BuildContext context) {
-    final position = ref.watch(positionProvider).value ?? Duration.zero;
-    final fallback = ref.watch(playerProvider.select((s) => s.current?.duration ?? Duration.zero));
-    final reported = ref.watch(durationProvider).value ?? Duration.zero;
-    final duration = reported > Duration.zero ? reported : fallback;
+    final position = ref.watch(shownPositionProvider);
+    final duration = ref.watch(shownDurationProvider);
     final maxMs = duration.inMilliseconds.toDouble();
     final value = (_dragging ?? position.inMilliseconds.toDouble()).clamp(0.0, maxMs > 0 ? maxMs : 1.0);
     final style = Theme.of(context).textTheme.labelSmall?.copyWith(color: Colors.white70);
@@ -482,12 +480,13 @@ class _PlayerProgressState extends ConsumerState<PlayerProgress> {
     if (widget.compact) {
       return Row(
         children: [
+          // Wide enough for songs over an hour ("1:17:38") without wrapping.
           SizedBox(
-            width: 44,
+            width: 56,
             child: Align(alignment: Alignment.centerRight, child: left),
           ),
           Expanded(child: slider),
-          SizedBox(width: 44, child: right),
+          SizedBox(width: 56, child: right),
         ],
       );
     }

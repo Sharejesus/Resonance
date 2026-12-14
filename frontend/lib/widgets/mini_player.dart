@@ -14,8 +14,8 @@ class MiniPlayer extends ConsumerWidget {
     final state = ref.watch(playerProvider);
     final track = state.current;
     if (track == null) return const SizedBox.shrink();
-    final position = ref.watch(positionProvider).value ?? Duration.zero;
-    final duration = ref.watch(durationProvider).value ?? track.duration;
+    final position = ref.watch(shownPositionProvider);
+    final duration = ref.watch(shownDurationProvider);
     final progress = duration.inMilliseconds == 0 ? 0.0 : position.inMilliseconds / duration.inMilliseconds;
     final controller = ref.read(playerProvider.notifier);
     final color = Color.lerp(trackColor(track), Colors.black, 0.35)!;

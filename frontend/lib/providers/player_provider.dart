@@ -77,6 +77,15 @@ class PlayerController extends Notifier<PlayerViewState> {
   bool _needsOpen = false;
   Duration _resumeAt = Duration.zero;
 
+  /// How far the current song really got, to tell a finished song from one that stopped early.
+  Duration _heard = Duration.zero;
+
+  /// The current song stopped early once and was reopened where it stopped.
+  bool _reopened = false;
+
+  /// Songs in a row that stopped early: after a few, playback stops instead of racing through the queue.
+  int _earlyEnds = 0;
+
   /// 0..1 multiplier on the volume, used for fading between songs.
   double _fade = 1;
   Timer? _fadeIn;
@@ -335,6 +344,8 @@ class PlayerController extends Notifier<PlayerViewState> {
   Future<void> _onCompleted() async {
     final finished = state.current;
     if (finished == null) return;
+    if (await _endedEarly(finished)) return;
+    _earlyEnds = 0;
     _report(finished, completed: true, skipped: false, listened: _player.state.duration);
     if (finished.isEpisode) ref.read(episodePositionsProvider.notifier).clear(finished.id);
     if (state.sleep?.endOfTrack ?? false) {
@@ -350,6 +361,46 @@ class PlayerController extends Notifier<PlayerViewState> {
     }
     state = state.copyWith(queue: state.queue.copyWith(index: target));
     await _playCurrent();
+  }
+
+  /// A song can "end" long before its length when the connection drops or the sound output fails.
+  /// Rather than jumping to the next song (and counting this one as played), reopen it once where
+  /// it stopped; if it stops again, say so and move on, and stop after several songs in a row.
+  /// Returns whether the early end was handled.
+  Future<bool> _endedEarly(Track track) async {
+    final reported = _player.state.duration;
+    final duration = reported > Duration.zero ? reported : track.duration;
+    final heard = _heard;
+    if (duration < const Duration(seconds: 30) || heard >= duration - const Duration(seconds: 15)) return false;
+    if (!_reopened && heard > const Duration(seconds: 2)) {
+      await _playCurrent(startAt: heard, reopening: true);
+      return true;
+    }
+    if (heard > const Duration(seconds: 2)) _report(track, completed: false, skipped: false, listened: heard);
+    final messages = ref.read(messageProvider.notifier);
+    if (++_earlyEnds >= 3) {
+      _earlyEnds = 0;
+      _needsOpen = true;
+      _resumeAt = Duration.zero;
+      state = state.copyWith(playing: false, loading: false);
+      messages.show('Songs keep stopping early. Check your internet connection and sound output, then press Play.');
+      return true;
+    }
+    final target = state.queue.nextIndexOnSkip();
+    messages.show(
+      target == null
+          ? "${track.title} stopped playing early."
+          : "${track.title} stopped playing early, so it was skipped.",
+    );
+    if (target == null || target == state.queue.index) {
+      _needsOpen = true;
+      _resumeAt = heard;
+      state = state.copyWith(playing: false, loading: false);
+      return true;
+    }
+    state = state.copyWith(queue: state.queue.copyWith(index: target));
+    await _playCurrent();
+    return true;
   }
 
   /// When the queue runs out, keep going with songs like the last one.
@@ -381,10 +432,12 @@ class PlayerController extends Notifier<PlayerViewState> {
     }
   }
 
-  Future<void> _playCurrent({int failures = 0, Duration startAt = Duration.zero}) async {
+  Future<void> _playCurrent({int failures = 0, Duration startAt = Duration.zero, bool reopening = false}) async {
     final track = state.current;
     if (track == null) return;
     _needsOpen = false;
+    _heard = startAt;
+    _reopened = reopening;
     final generation = ++_generation;
     _reportedTrackId = null;
     state = state.copyWith(loading: true, sourcePlatform: '');
@@ -461,6 +514,8 @@ class PlayerController extends Notifier<PlayerViewState> {
   void _onPosition(Duration position) {
     final track = state.current;
     if (track == null) return;
+    if (!state.loading && position > _heard) _heard = position;
+    if (position > const Duration(seconds: 30)) _earlyEnds = 0;
     // Fade out the last few seconds of a song.
     final fadeSeconds = _settings.fadeSeconds;
     final duration = _player.state.duration;
@@ -605,5 +660,20 @@ final playerProvider = NotifierProvider<PlayerController, PlayerViewState>(Playe
 final positionProvider = StreamProvider<Duration>((ref) => ref.watch(audioHandlerProvider).player.stream.position);
 
 final durationProvider = StreamProvider<Duration>((ref) => ref.watch(audioHandlerProvider).player.stream.duration);
+
+/// The current song's position for the progress bar: zero while the next song is loading, so the
+/// previous song's position never shows under the new title.
+final shownPositionProvider = Provider<Duration>((ref) {
+  if (ref.watch(playerProvider.select((s) => s.loading))) return Duration.zero;
+  return ref.watch(positionProvider).value ?? Duration.zero;
+});
+
+/// The current song's length for the progress bar. The player still reports the previous song's
+/// length while the next one loads, so the song's own length is used until it has opened.
+final shownDurationProvider = Provider<Duration>((ref) {
+  final (known, loading) = ref.watch(playerProvider.select((s) => (s.current?.duration ?? Duration.zero, s.loading)));
+  final reported = ref.watch(durationProvider).value ?? Duration.zero;
+  return !loading && reported > Duration.zero ? reported : known;
+});
 
 final volumeProvider = Provider<double>((ref) => ref.watch(playbackSettingsProvider.select((s) => s.volume)));
