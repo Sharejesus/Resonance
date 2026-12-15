@@ -11,6 +11,7 @@ import '../providers/player_provider.dart';
 import '../services/api_client.dart';
 import 'track_actions.dart';
 import 'track_tile.dart';
+import 'upload_songs.dart';
 
 /// Songs like the ones in a playlist, for its "Recommended" list. [round] picks another seed song
 /// so Refresh shows different suggestions.
@@ -144,6 +145,66 @@ class PlaylistAdderState extends ConsumerState<PlaylistAdder> {
     }, success: 'Added to ${widget.name}');
   }
 
+  /// YouTube Music-style upload: audio files from this computer, straight into this playlist.
+  /// [compact] is the small link next to "Find more"; otherwise a tile beside the search box.
+  Widget _uploadButton({bool compact = false}) {
+    void upload() => uploadSongs(context, ref, playlist: widget.name);
+    if (compact) {
+      return TextButton.icon(
+        onPressed: upload,
+        icon: const Icon(Icons.upload_rounded),
+        label: const Text('Upload from this computer'),
+      );
+    }
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 380),
+      child: Material(
+        color: scheme.primary.withValues(alpha: 0.10),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: scheme.primary.withValues(alpha: 0.45)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: upload,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 16, 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: scheme.primary,
+                  foregroundColor: scheme.onPrimary,
+                  child: const Icon(Icons.upload_rounded),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Upload from this computer',
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      Text(
+                        'MP3, M4A, FLAC, OGG, WAV and more',
+                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _row(Track track) {
     final added = _adding.contains(track.id) || _inPlaylist(track);
     return TrackTile(
@@ -197,29 +258,34 @@ class PlaylistAdderState extends ConsumerState<PlaylistAdder> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: TextField(
-                    controller: _query,
-                    focusNode: _focus,
-                    onChanged: _onQuery,
-                    onSubmitted: (q) => q.trim().length >= 2 ? _search(q.trim()) : null,
-                    decoration: InputDecoration(
-                      hintText: 'Search for songs',
-                      prefixIcon: const Icon(Icons.search),
-                      filled: true,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
-                      suffixIcon: _searching
-                          ? const Padding(
-                              padding: EdgeInsets.all(14),
-                              child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                            )
-                          : null,
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: TextField(
+                      controller: _query,
+                      focusNode: _focus,
+                      onChanged: _onQuery,
+                      onSubmitted: (q) => q.trim().length >= 2 ? _search(q.trim()) : null,
+                      decoration: InputDecoration(
+                        hintText: 'Search for songs',
+                        prefixIcon: const Icon(Icons.search),
+                        filled: true,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                        suffixIcon: _searching
+                            ? const Padding(
+                                padding: EdgeInsets.all(14),
+                                child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                              )
+                            : null,
+                      ),
                     ),
                   ),
-                ),
+                  _uploadButton(),
+                ],
               ),
             ),
             if (_searchError != null)
@@ -237,7 +303,13 @@ class PlaylistAdderState extends ConsumerState<PlaylistAdder> {
               alignment: Alignment.centerRight,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: TextButton(onPressed: openSearch, child: const Text('Find more')),
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    _uploadButton(compact: true),
+                    TextButton(onPressed: openSearch, child: const Text('Find more')),
+                  ],
+                ),
               ),
             ),
           if (suggestions != null) ...[

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,6 +84,16 @@ class Artwork extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: url.isEmpty
           ? placeholder
+          // Cover art of songs uploaded from this computer is a local file.
+          : url.startsWith('file://')
+          ? Image.file(
+              File(Uri.parse(url).toFilePath()),
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+              errorBuilder: (_, _, _) => placeholder,
+            )
           : Image.network(
               url,
               width: size,

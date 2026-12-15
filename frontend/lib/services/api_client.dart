@@ -187,6 +187,16 @@ class ApiClient {
   Future<Playlist> createPlaylist(String name, String type) async =>
       Playlist.fromJson(await _json('POST', '/library/playlists', body: {'name': name, 'type': type}));
 
+  /// Copies audio files from this computer into Resonance, optionally into a playlist.
+  Future<UploadResult> uploadFiles(List<String> paths, {String playlist = ''}) async => UploadResult.fromJson(
+    await _json(
+      'POST',
+      '/library/uploads',
+      body: {'paths': paths, 'playlist': playlist},
+      timeout: const Duration(minutes: 10),
+    ),
+  );
+
   /// Copies a Spotify / YouTube Music / YouTube / SoundCloud playlist into a new playlist.
   Future<PlaylistImport> importPlaylist(String url, {String name = ''}) async => PlaylistImport.fromJson(
     await _json(

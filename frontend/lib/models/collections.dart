@@ -401,3 +401,45 @@ class ListeningStats {
   final List<CountedName> topGenres;
   final List<int> byHour;
 }
+
+/// Result of uploading songs from this computer (`POST /library/uploads`).
+class UploadResult {
+  const UploadResult({
+    required this.tracks,
+    this.added = 0,
+    this.duplicates = 0,
+    this.alreadyUploaded = 0,
+    this.failed = const [],
+  });
+
+  factory UploadResult.fromJson(Json json) => UploadResult(
+    tracks: listOf(json['tracks'], Track.fromJson),
+    added: (json['added'] as num? ?? 0).toInt(),
+    duplicates: (json['duplicates'] as num? ?? 0).toInt(),
+    alreadyUploaded: (json['already_uploaded'] as num? ?? 0).toInt(),
+    failed: [
+      for (final f in (json['failed'] as List<Object?>? ?? []).whereType<Map<String, Object?>>())
+        (f['file'] as String? ?? '', f['reason'] as String? ?? ''),
+    ],
+  );
+
+  final List<Track> tracks;
+  final int added;
+  final int duplicates;
+  final int alreadyUploaded;
+
+  /// (file name, reason) for files that couldn't be added.
+  final List<(String, String)> failed;
+
+  String summary(String? playlist) {
+    String songs(int n) => '$n ${n == 1 ? 'song' : 'songs'}';
+    if (playlist == null) {
+      return [
+        'Uploaded ${songs(tracks.length - alreadyUploaded)}',
+        if (alreadyUploaded > 0) '${songs(alreadyUploaded)} already uploaded',
+        'find them in Downloads',
+      ].join(' · ');
+    }
+    return ['Added ${songs(added)} to $playlist', if (duplicates > 0) '${songs(duplicates)} already in it'].join(' · ');
+  }
+}

@@ -9,7 +9,7 @@ mkdir -p "$WORK"
 "$PY" -m venv "$WORK/venv"
 VPY="$WORK/venv/bin/python"
 "$VPY" -m pip install -q --upgrade pip
-"$VPY" -m pip install -q fastapi "uvicorn[standard]" sqlalchemy httpx cryptography pydantic yt-dlp pyinstaller
+"$VPY" -m pip install -q fastapi "uvicorn[standard]" sqlalchemy httpx cryptography pydantic yt-dlp mutagen pyinstaller
 cd "$ROOT/backend"
 "$VPY" -m PyInstaller --noconfirm --onedir --name resonance-backend \
     --distpath "$WORK/backend-dist" --workpath "$WORK/backend-build" --specpath "$WORK" \

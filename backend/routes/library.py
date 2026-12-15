@@ -20,9 +20,12 @@ from models.schemas import (
     PlaylistTracksIn,
     SourceEntry,
     TrackOut,
+    UploadFailure,
+    UploadIn,
+    UploadOut,
 )
 from routes.playback import recent
-from services import import_service, playlist_service, recommend_service
+from services import import_service, playlist_service, recommend_service, upload_service
 from services.playlist_service import PlaylistError
 from services.storage_service import source_entries, track_for_code, track_out
 
@@ -126,6 +129,45 @@ def remove(name: str, code: str, session: Session = Depends(get_session)) -> Pla
         return playlist_service.get_playlist(session, name)
     except PlaylistError as exc:
         raise _err(exc) from exc
+
+
+@router.post("/uploads", response_model=UploadOut)
+def upload(body: UploadIn, session: Session = Depends(get_session)) -> UploadOut:
+    """Adds audio files from this computer (copied in), optionally into a playlist."""
+    name = body.playlist.strip()
+    if name:
+        try:
+            playlist = playlist_service.get_playlist(session, name)
+        except PlaylistError as exc:
+            raise _err(exc) from exc
+        if playlist.type == "podcast":
+            raise HTTPException(400, "Songs can't be added to a podcast playlist")
+    result = upload_service.add_files(session, body.paths)
+    added = duplicates = 0
+    if name and result.tracks:
+        added, duplicates = playlist_service.add_many(session, name, [t.id for t in result.tracks])
+    session.commit()
+    if not result.tracks and result.failed:
+        file, reason = result.failed[0]
+        raise HTTPException(
+            422,
+            f"{file}: {reason}" if len(result.failed) == 1 else f"None of the files could be added ({file}: {reason})",
+        )
+    return UploadOut(
+        tracks=[track_out(session, t) for t in result.tracks],
+        added=added,
+        duplicates=duplicates,
+        already_uploaded=result.already,
+        failed=[UploadFailure(file=f, reason=r) for f, r in result.failed],
+    )
+
+
+@router.delete("/uploads/{track_id}", status_code=204)
+def delete_upload(track_id: str, session: Session = Depends(get_session)) -> Response:
+    if not upload_service.is_upload(track_id) or not upload_service.delete_upload(session, track_id):
+        raise HTTPException(404, "Not an uploaded song")
+    session.commit()
+    return Response(status_code=204)
 
 
 @router.get("/sources", response_model=list[SourceEntry])

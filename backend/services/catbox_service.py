@@ -272,7 +272,8 @@ def backup_enabled() -> bool:
 
 def schedule_backup(track_id: str) -> bool:
     """Back up a track that is playing (spec: upload while playing, never ahead of time)."""
-    if not backup_enabled():
+    # Songs uploaded from this computer are the user's own files: they never leave it.
+    if not backup_enabled() or track_id.startswith("local:"):
         return False
     return tasks.spawn(f"catbox:{track_id}", backup_track(track_id))
 

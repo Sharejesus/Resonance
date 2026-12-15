@@ -141,6 +141,18 @@ class PlaylistImportIn(BaseModel):
     name: str = Field(default="", max_length=120)
 
 
+class UploadIn(BaseModel):
+    """Audio files on this computer to add (the app and backend run on the same machine)."""
+
+    paths: list[str] = Field(min_length=1, max_length=500)
+    playlist: str = Field(default="", max_length=120)
+
+
+class UploadFailure(BaseModel):
+    file: str
+    reason: str
+
+
 class PlaylistSummary(BaseModel):
     name: str
     type: str
@@ -236,3 +248,11 @@ class StatsOut(BaseModel):
     top_artists: list[CountedName] = []
     top_genres: list[CountedName] = []
     by_hour: list[int] = []  # 24 play counts, local time
+
+
+class UploadOut(BaseModel):
+    tracks: list[TrackOut]
+    added: int = 0  # added to the playlist
+    duplicates: int = 0  # already in the playlist
+    already_uploaded: int = 0
+    failed: list[UploadFailure] = Field(default_factory=list)

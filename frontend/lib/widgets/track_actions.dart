@@ -10,6 +10,7 @@ import '../screens/browse/artist_screen.dart';
 import '../screens/browse/podcast_screen.dart';
 import '../services/api_client.dart';
 import 'common.dart';
+import 'upload_songs.dart';
 
 void showMessage(BuildContext context, String text) {
   ScaffoldMessenger.of(context)
@@ -103,7 +104,16 @@ Future<void> showTrackActions(
                   runAction(context, () async => changed(await api.setLiked(track.id, liked: !track.liked)));
                 },
               ),
-              if (track.downloaded)
+              if (track.isUpload)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline),
+                  title: const Text('Delete upload'),
+                  onTap: () async {
+                    close();
+                    if (await deleteUpload(context, ref, track)) changed(track.copyWith(downloaded: false));
+                  },
+                )
+              else if (track.downloaded)
                 ListTile(
                   leading: const Icon(Icons.delete_outline),
                   title: const Text('Remove download'),

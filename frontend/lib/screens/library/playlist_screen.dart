@@ -9,6 +9,7 @@ import '../../widgets/common.dart';
 import '../../widgets/playlist_adder.dart';
 import '../../widgets/track_actions.dart';
 import '../../widgets/track_tile.dart';
+import '../../widgets/upload_songs.dart';
 
 class PlaylistScreen extends ConsumerStatefulWidget {
   const PlaylistScreen({super.key, required this.name});
@@ -80,6 +81,13 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen> {
               tooltip: 'Add songs',
               icon: const Icon(Icons.add_circle_outline),
               onPressed: () => _adder.currentState?.openSearch(),
+            ),
+          if (value.type != 'podcast')
+            IconButton(
+              iconSize: 28,
+              tooltip: 'Upload songs from this computer',
+              icon: const Icon(Icons.upload_file),
+              onPressed: () => uploadSongs(context, ref, playlist: value.name),
             ),
         ],
         menu: PopupMenuButton<String>(

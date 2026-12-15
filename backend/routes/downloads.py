@@ -10,6 +10,7 @@ from config import get_paths, load_settings
 from database import get_session
 from models.db import CacheEntry, Download, Track
 from models.schemas import DownloadOut, StorageOut
+from services import upload_service
 from services.download_service import delete_download, start_download
 from services.storage_service import dir_size, track_out
 
@@ -47,7 +48,13 @@ async def download(track_id: str, session: Session = Depends(get_session)) -> Do
 
 @router.delete("/{track_id}", status_code=204)
 def remove(track_id: str, session: Session = Depends(get_session)) -> Response:
-    if not delete_download(session, track_id):
+    # For a song uploaded from this computer, the stored copy is the song: delete it properly.
+    removed = (
+        upload_service.delete_upload(session, track_id)
+        if upload_service.is_upload(track_id)
+        else delete_download(session, track_id)
+    )
+    if not removed:
         raise HTTPException(404, "Not downloaded")
     return Response(status_code=204)
 

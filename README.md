@@ -78,6 +78,15 @@ Optional environment variables for the backend:
   the playlist's songs, each with an Add button; the "+" in the playlist's header jumps to
   the search. Refresh shows other suggestions, and songs already in the playlist (any copy)
   are never suggested.
+- **Upload songs from this computer:** like YouTube Music's uploads, the upload button in a
+  playlist (or "Upload songs" under the "+" next to Your Library) adds MP3, M4A, FLAC, OGG,
+  Opus, WAV and other audio files. Each file is copied to
+  `~/.resonance/downloads/uploads/<artist>/`, so it keeps playing even if the original is
+  moved or deleted. Uploads play offline and show in Downloads. Title, artist, album and
+  cover art come from the file's tags; without tags, an "Artist - Title" file name is used.
+  Uploading the same file again reuses the copy. "Delete upload" removes only Resonance's
+  copy, never the original. Uploads are never backed up to catbox (see
+  `backend/services/upload_service.py`).
 - **Import playlists:** the "+" next to Your Library (or pasting a playlist link into
   search) copies a public playlist or album from Spotify, YouTube Music, YouTube or
   SoundCloud into a new playlist. Spotify playlists need no account or API key; without

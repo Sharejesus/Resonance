@@ -86,6 +86,9 @@ class Track {
 
   bool get isEpisode => kind == TrackKind.episode;
 
+  /// Uploaded from this computer (see backend services/upload_service.py).
+  bool get isUpload => id.startsWith('local:');
+
   /// Inverse of [Track.fromJson], used to remember the queue between launches.
   Json toJson() => {
     'id': id,

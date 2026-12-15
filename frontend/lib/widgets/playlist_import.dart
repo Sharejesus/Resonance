@@ -10,6 +10,7 @@ import '../screens/shell_nav.dart';
 import '../services/api_client.dart';
 import 'library_items.dart' show createPlaylist;
 import 'track_actions.dart';
+import 'upload_songs.dart';
 
 final _spotify = RegExp(r'open\.spotify\.com/(?:intl-[\w-]+/)?(?:embed/)?(?:playlist|album)/[A-Za-z0-9]+');
 final _youtube = RegExp(r'(?:youtube\.com|youtu\.be)/.*[?&]list=[\w-]+');
@@ -42,6 +43,12 @@ Future<void> showCreateMenu(BuildContext context, WidgetRef ref) async {
             subtitle: const Text('From a Spotify, YouTube Music, YouTube or SoundCloud link'),
             onTap: () => Navigator.of(sheetContext).pop('import'),
           ),
+          ListTile(
+            leading: const Icon(Icons.upload_file),
+            title: const Text('Upload songs'),
+            subtitle: const Text('Audio files from this computer, kept in Downloads'),
+            onTap: () => Navigator.of(sheetContext).pop('upload'),
+          ),
         ],
       ),
     ),
@@ -49,6 +56,7 @@ Future<void> showCreateMenu(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) return;
   if (choice == 'create') return createPlaylist(context, ref);
   if (choice == 'import') return importPlaylist(context, ref);
+  if (choice == 'upload') return uploadSongs(context, ref);
 }
 
 /// Asks for a playlist link (pre-filled from [url] or the clipboard), imports it and opens it.

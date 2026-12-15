@@ -7,6 +7,7 @@ import '../../providers/library_providers.dart';
 import '../../providers/player_provider.dart';
 import '../../widgets/common.dart';
 import '../../widgets/track_actions.dart';
+import '../../widgets/upload_songs.dart';
 
 /// Downloads list plus the "Manage Storage" controls.
 class DownloadsScreen extends ConsumerWidget {
@@ -146,6 +147,13 @@ class _DownloadTile extends ConsumerWidget {
             await ref.read(apiProvider).download(track.id);
             ref.invalidate(downloadsProvider);
           }),
+        ),
+        'done' when track.isUpload => IconButton(
+          tooltip: 'Delete upload',
+          icon: const Icon(Icons.delete_outline),
+          onPressed: () async {
+            if (await deleteUpload(context, ref, track)) ref.invalidate(storageProvider);
+          },
         ),
         'done' => IconButton(
           tooltip: 'Delete download',
